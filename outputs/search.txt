@@ -1,0 +1,5 @@
+Runs of experiments/search.cpp, 40 s each: search 3 101 40 3 12 0.2 0; search 3 102 40 3 12 0.2 0; search 3 103 40 7 24 0.2 0
+(time-limited, so counts differ from run to run; hist = number of minima : number of independent searches)
+END n=3 a=0.2 mode=0 evals 2944667 runs 129 top 3.005081 hist 2:1 3:128
+END n=3 a=0.2 mode=0 evals 2459500 runs 100 top 3.003980 hist 3:100
+END n=3 a=0.2 mode=0 evals 2902475 runs 133 top 3.005447 hist 3:133

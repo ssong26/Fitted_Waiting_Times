@@ -1,0 +1,689 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,enumitem}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\R}{\mathbb R}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\T}{\mathsf T}\newcommand{\Bt}{\mathsf B}
+\newcommand{\sgn}{\operatorname{sgn}}
+\setlist[itemize]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=2em,itemsep=2pt,topsep=3pt}
+
+\title{At most three fitted waiting times for Maxwell materials with three relaxation modes}
+\author{Siyuan Song\\[2pt]
+\small Providence, RI 02906, USA\\
+\small\href{mailto:songsiyuanxjtu@gmail.com}{\texttt{songsiyuanxjtu@gmail.com}}}
+\date{}
+\begin{document}\maketitle
+
+\begin{abstract}
+A linear viscoelastic material with a known Maxwell spectrum receives a small strain step, waits, and receives a second step of one fifth the size. The waiting time is fitted to the exact normalised stress after the second step, with equal weight per decade of readout time. It has been asked whether the fitting error, as a function of the trial wait, has at most $n$ strict local minima for a spectrum of $n\ge3$ modes. We prove this for $n=3$: for all relaxation rates, all mode strengths and all true waits there are at most three strict local minima. Zhang and Cui had shown that three can occur and that there are at most four. The error is the squared distance from a moving point to a fixed point on a plane curve without inflections. Four minima would force the curvature of the curve to increase and decrease more often than it does. This is proved with interval arithmetic, partly after estimates by hand for late times. When the two slow rates differ by a factor of at most two, the proof is by hand, up to four polynomial identities, and uses that the error is an average of ten numbers with shifting weights. A small range between the two is treated by a computer version of that second argument, and a part with well separated rates by exact integer arithmetic. The cases with more than three modes are not decided here.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Materials with slow relaxation keep a memory of how long they have been held at a given strain. Mandal et al.\ \cite{Mandal} study this memory in a colloidal glass sheared by two small steps, including pairs of steps in the same direction, for which the stress response has no peak. This raises a question of identification: if the material is known perfectly, how many different waiting times look locally optimal in a fit to the response? Zhang and Cui \cite{ZC} made the question precise for a Maxwell material and posed it as problem PC-90995 of Physics Commons \cite{PC}.
+
+Let $n\ge3$ and
+\[G(t)=\sum_{i=1}^np_ie^{-\lambda_it},\qquad 0<\lambda_1<\dots<\lambda_n,\quad p_i>0,\quad \sum_ip_i=1 .\]
+A strain step is followed, after a wait $w$, by a second step of relative amplitude $a=1/5$. With $t$ measured from the second step, the stress normalised by its value just after that step is
+\begin{equation}\label{Rw}R_w(t)=\frac{G(w+t)+aG(t)}{G(w)+a}.\end{equation}
+For a true wait $y\in(0,\infty)$ the fitting error of the trial wait $w$ is
+\begin{equation}\label{E}E(w)=\int_0^\infty\bigl(R_w(t)-R_y(t)\bigr)^2\,\frac{dt}t .\end{equation}
+The question is whether $E$ always has at most $n$ strict local minima on $(0,\infty)$, the true wait included. We treat $n=3$. Put $u=\lambda_2/\lambda_1$, $v=\lambda_3/\lambda_2$ and
+\begin{equation}\label{ABC}A=\log\frac{(1+u)^2}{4u},\qquad C=\log\frac{(1+v)^2}{4v},\qquad B=\log\frac{2(1+uv)}{(1+u)(1+v)} .\end{equation}
+
+\begin{theorem}\label{main}
+Let $n=3$ and $a=\frac15$. For all rates $0<\lambda_1<\lambda_2<\lambda_3$, all strengths $p_i>0$ with $\sum_ip_i=1$ and all true waits $y\in(0,\infty)$, the error $E$ has at most three strict local minima on $(0,\infty)$.
+\end{theorem}
+
+The bound cannot be lowered: for the rates $1,14,100$ Zhang and Cui \cite[Sections 8, 9]{ZC} give strengths and a true wait for which there are exactly three minima.
+
+The proof is computer-assisted. It splits as follows.
+\begin{enumerate}[label=(\alph*)]
+\item $u\le2$: Sections \ref{sec:I} and \ref{sec:gap1}, by hand; four polynomial identities are expanded by computer algebra.
+\item $u,v\ge2$ and $AC\ge\frac{33}{10}B^2$: Section \ref{sec:II}, with one polynomial inequality certified in exact arithmetic. By Lemma \ref{sep}, which uses interval arithmetic for a function of one variable, this contains $u\ge2$, $v\ge40$, and $u\ge40$, $v\ge2$.
+\item $u\ge2.5$ and $A\le17$, without (b): Sections \ref{sec:geo}, \ref{sec:tail} and the program of Section \ref{sec:window}.
+\item $A\ge17$, $v\le2$: Sections \ref{sec:geo}, \ref{sec:large}, \ref{sec:strip}, with the same program and three small ones.
+\item $2\le u\le2.5$, without (b): Section \ref{sec:comp} (the method of Section \ref{sec:ends} with a computer), and Section \ref{sec:corner} for two small corners.
+\end{enumerate}
+In (c), (d) and (e) the programs use floating-point arithmetic with rigorous error bounds.
+
+\paragraph{Relation to earlier work.} Zhang and Cui \cite{ZC} proved that $E$ has at most $\lfloor(s-1)/2\rfloor$ strict minima, where $s$ is the number of distinct sums of two elements, repetition allowed, of $\{0,\lambda_1,\dots,\lambda_n\}$. For $n=3$ this gives four in general, and three when $s\le8$, for instance for the rates $1,2,3$ or $1,2,4$. They also constructed, for every $n\ge3$, spectra with exactly $n$ minima. Soga \cite{Soga} proved the bound $n$ when all ratios of neighbouring rates are at least $10^{21}(\min_ip_i)^{-12}$, and gave a different test by sign changes, with which he certified the bound three for all true waits for five given materials with three to seven modes. Kuang \cite{Kuang} and Ma \cite{Ma} proved that there are at most two minima when $\lambda_n/\lambda_1\le5/4$ and $\lambda_n/\lambda_1\le3/2$, respectively. We use the representation of the error in \cite[Section 3]{ZC}; for completeness it is derived in Section~\ref{sec:avg}. The step $(\T)$ of Section~\ref{sec:ends} is the one used by Soga. We have not found the result in the literature or among the accepted results on the problem page.
+
+\paragraph{Idea of the proof.} There are two arguments. \emph{Averages.} The error is a quotient of two exponential sums with the same ten exponents $\lambda_i+\lambda_j$, $0\le i\le j\le3$, $\lambda_0=0$. It is therefore an average of ten numbers $Q_{ij}$ with positive weights that shift from large to small exponents as $w$ grows. If the numbers, ordered by exponent, go up and down only a few times, the average can do so only a few times as well. Four minima would need seven changes of direction. In some ranges of rates enough signs of differences are known; in others partial averages are used.
+
+\emph{Geometry.} The error is also $|b(w)-b(y)|^2$, where $b$ is a curve in a Euclidean plane. The curve has no inflection, and its tangent turns by less than $\frac{3\pi}2$. Let $h$ be the component of $b(w)-b(y)$ along the tangent; it has the sign of $E'$. As a function of the angle of the tangent, $h$ satisfies $h''+h=\rho'$ with the radius of curvature $\rho$. Hence between two zeros of $h$ at an angular distance less than $\pi$ the curvature must change in a definite direction. So four minima force several changes between increasing and decreasing curvature. The true wait $y$ no longer appears in what remains to be proved, and only four parameters are left: two ratios of rates and two strengths.
+
+\paragraph{Limits.} Nothing is proved here for $n\ge4$. The value $a=1/5$ is used throughout, in the inequalities and in the programs.
+
+\section{The error as an average}\label{sec:avg}
+Set $\lambda_0=0$, $\pi_0=a$, $\pi_i=p_i$ for $i=1,2,3$, and $f_i(t)=e^{-\lambda_it}$. By \eqref{Rw},
+\[R_w=\frac{aG+\sum_{i=1}^3p_ie^{-\lambda_iw}f_i}{a+\sum_{i=1}^3p_ie^{-\lambda_iw}},\qquad G=\sum_{i=1}^3p_if_i .\]
+Hence $R_w$ is an average of $G,f_1,f_2,f_3$. Subtract $f_3$ and write the result in terms of $g_1=f_1-f_2$ and $g_2=f_2-f_3$. The functions $f_1,f_2,f_3,G$ then have the coordinates
+\[c_1=(1,1),\quad c_2=(0,1),\quad c_3=(0,0),\quad c_0=(p_1,p_1+p_2).\]
+For $r,s,r',s'>0$ the integral $\int_0^\infty(e^{-rt}-e^{-st})\frac{dt}t=\log\frac sr$ gives
+\[\int_0^\infty(e^{-rt}-e^{-st})(e^{-r't}-e^{-s't})\frac{dt}t=\log\frac{(r+s')(s+r')}{(r+r')(s+s')} .\]
+So the inner product of $L^2((0,\infty),dt/t)$ on the span of $g_1,g_2$ is $\ip xz=x^{\top}Mz$ with
+\[M=\begin{pmatrix}A&B\\B&C\end{pmatrix}\]
+and $A,B,C$ from \eqref{ABC}. Here $A,C>0$; $B>0$ because $g_1g_2>0$; and $M$ is positive definite because $g_1$ and $g_2$ are linearly independent. Therefore $E(w)=|b(w)-Y|^2$ in the norm of this inner product, where
+\[b(w)=\frac{\sum_{i=0}^3\pi_ie^{-\lambda_iw}c_i}{\sum_{i=0}^3\pi_ie^{-\lambda_iw}},\qquad Y=b(y).\]
+With $v_i=c_i-Y$ and $Q_{ij}=\ip{v_i}{v_j}$ we obtain
+\begin{equation}\label{avg}
+E(w)=\frac{\sum_{i\le j}\omega_{ij}Q_{ij}e^{-(\lambda_i+\lambda_j)w}}{\sum_{i\le j}\omega_{ij}e^{-(\lambda_i+\lambda_j)w}},\qquad \omega_{ii}=\pi_i^2,\quad\omega_{ij}=2\pi_i\pi_j\ (i<j).
+\end{equation}
+
+\begin{lemma}\label{pos}
+Write $P=p_1$, $R=p_3$ and $Y=(Y_1,1-z)$. Then $P<Y_1<1$ and $0<z<R$. In particular $E$ is not constant.
+\end{lemma}
+\begin{proof}
+Let $s_i=e^{-\lambda_iy}$, so $1>s_1>s_2>s_3>0$, and $D_y=a+\sum_ip_is_i$. Since $\sum_ip_ic_i=c_0$, we have $Y_1=p_1(a+s_1)/D_y$ and $z=p_3(a+s_3)/D_y$. Both are positive, and $s_3<\sum_ip_is_i<s_1$ gives $Y_1>p_1$ and $z<p_3$. The three numbers $p_i(a+s_i)/D_y$ are positive with sum one, so $Y_1<1$. Finally $E(y)=0$, while $E(w)\to|c_0-Y|^2>0$ as $w\to\infty$.
+\end{proof}
+
+\section{Counting critical points}\label{sec:count}
+The number of sign changes of a finite real sequence is counted after deleting its zeros.
+
+\begin{lemma}\label{count}
+Let $0\le\sigma_1<\dots<\sigma_s$, let $\omega_k>0$ and $q_k\in\R$, and let
+\[E(w)=\frac{\sum_k\omega_kq_ke^{-\sigma_kw}}{\sum_k\omega_ke^{-\sigma_kw}}\]
+be nonconstant. Fix $0\le m\le s-1$. Let $\bar q_k$ be the weighted mean of $q_1,\dots,q_k$ with weights $\omega_1,\dots,\omega_k$ for $k\le m+1$, and $\bar q_k=q_k$ for $k>m+1$. Then the number of zeros of $E'$ on $(0,\infty)$, counted with multiplicity, is at most the number of sign changes of the sequence $\bar q_{k+1}-\bar q_k$, $1\le k\le s-1$.
+\end{lemma}
+\begin{proof}
+\emph{Step 1: a new basis.} Let $V=\sum_k\omega_ke^{-\sigma_kw}$. Put $S_k=\omega_1+\dots+\omega_k$ for $k\le m+1$ and $S_k=\omega_k$ for $k>m+1$; put $\varphi_k=e^{-\sigma_kw}-e^{-\sigma_{k+1}w}$ for $k\le m$ and $\varphi_k=e^{-\sigma_kw}$ for $k>m$. Summation by parts over $k\le m+1$ gives
+\[V=\sum_kS_k\varphi_k,\qquad EV=\sum_k\bar q_kS_k\varphi_k .\]
+With $g_k=S_k\varphi_k/V$ this reads $\sum_kg_k=1$ and $E=\sum_k\bar q_kg_k$.
+
+\emph{Step 2: Wronskians of the $g_k$.} We have $\varphi_k=w\int_{I_k}e^{-xw}\,dx$ with $I_k=[\sigma_k,\sigma_{k+1})$ for $k\le m$ and $I_k=[\sigma_k,\infty)$ for $k>m$. Let $k_1<\dots<k_r$. In the Wronskian of $\varphi_{k_1},\dots,\varphi_{k_r}$ we may subtract from each function with an unbounded interval the next one. The intervals then become disjoint and ordered from left to right, so
+\[W(\varphi_{k_1},\dots,\varphi_{k_r})=w^r\int W\bigl(e^{-x_1w},\dots,e^{-x_rw}\bigr)\,dx_1\cdots dx_r\]
+over points with $x_1<\dots<x_r$; for $w>0$ the integrals and their derivatives in $w$ converge absolutely, locally uniformly. By Vandermonde's formula the integrand has a strict sign that depends only on $r$. The same holds for $W(g_{k_1},\dots,g_{k_r})$, since $W(hf_1,\dots,hf_r)=h^rW(f_1,\dots,f_r)$.
+
+\emph{Step 3: blocks of equal sign.} Let $T_k=\sum_{j>k}g_j$ and $\Delta_k=\bar q_{k+1}-\bar q_k$. Then $E=\bar q_1+\sum_{k=1}^{s-1}\Delta_kT_k$. Not all $\Delta_k$ vanish, since $E$ is not constant. Let $p$ be the number of sign changes, and group the nonzero $\Delta_k$ into $p+1$ maximal blocks of one sign. Then
+\[E=\bar q_1\pm\sum_{i=0}^p(-1)^iH_i,\qquad H_i=\sum_{k\in\text{block }i}|\Delta_k|T_k .\]
+For $0\le r\le p$, the Wronskian $W(1,H_0,\dots,H_r)$ is a combination with positive coefficients of the Wronskians $W(1,T_{k_0},\dots,T_{k_r})$, $k_0<\dots<k_r$. Replace the entries $1,T_{k_0},\dots,T_{k_r}$ by $1-T_{k_0},T_{k_0}-T_{k_1},\dots,T_{k_{r-1}}-T_{k_r},T_{k_r}$; this does not change the determinant. The new entries are the sums of $g_j$ over $j\le k_0$, over $k_0<j\le k_1$, and so on, and over $j>k_r$. None of these index sets is empty. By Step 2 the determinant is a sum of terms with one strict sign, which depends only on $r$. Hence
+\[W(H_0',\dots,H_r')=W(1,H_0,\dots,H_r)\ne0\quad\text{on }(0,\infty),\qquad r=0,\dots,p .\]
+
+\emph{Step 4: Rolle's theorem.} A family $h_0,\dots,h_p$ of analytic functions on an interval whose Wronskians $W(h_0,\dots,h_r)$, $0\le r\le p$, have no zeros has the property that every nontrivial linear combination has at most $p$ zeros with multiplicity. This is clear for $p=0$. For $p>0$ divide by $h_0$ and differentiate: the functions $(h_i/h_0)'$, $1\le i\le p$, have the Wronskians $W(h_0,\dots,h_r)/h_0^{r+1}$, so by induction a nontrivial combination of them has at most $p-1$ zeros, and Rolle's theorem gives the claim. If the differentiated combination is trivial, the original one is a nonzero multiple of $h_0$ and has no zeros. Apply this to $E'=\pm\sum_i(-1)^iH_i'$.
+\end{proof}
+
+\begin{remark}[Equal exponents]\label{ties}
+If some of the sums $\lambda_i+\lambda_j$ coincide, the corresponding terms of \eqref{avg} are merged, with the sum of the weights and the weighted mean of the values. We may nevertheless count with the unmerged sequence, in any order of the equal exponents. Indeed, let $x,x'$ be neighbours with equal exponents. If both belong to the unaveraged part, merging replaces them by a value between them. Inserting this value between $x$ and $x'$ does not change the number of sign changes of the increments, and deleting $x$ and $x'$ afterwards does not increase it. If both belong to the averaged part, the running mean at the first one is deleted. If $x$ is the last averaged and $x'$ the first unaveraged term, then $\bar q_{m+1}$ and $q_{m+2}$ are replaced by the running mean over both, which lies between them. Repeating this covers groups of more than two.
+\end{remark}
+
+\begin{corollary}\label{five}
+Suppose that for the ten values $Q_{ij}$ of \eqref{avg}, ordered by increasing exponent, and for one choice of $m$, the increments in Lemma~\ref{count} have at most five sign changes. Then $E$ has at most three strict local minima on $(0,\infty)$.
+\end{corollary}
+\begin{proof}
+By Lemma \ref{pos} $E$ is not constant, and it is analytic. Between two neighbouring strict local minima it has a maximum, so four strict local minima would give at least seven zeros of $E'$. By Lemma \ref{count}, and Remark \ref{ties} if some exponents coincide, there are at most five.
+\end{proof}
+
+\section{\texorpdfstring{Signs, and two cases with $\lambda_2\le2\lambda_1$}{Signs, and two cases with l2<=2 l1}}\label{sec:I}
+By Lemma~\ref{pos},
+\[v_0=-(Y_1-P,\,R-z),\quad v_1=(1-Y_1,\,z),\quad v_2=(-Y_1,\,z),\quad v_3=-(Y_1,\,1-z),\]
+and all entries of $-v_0$, $v_1$, $-v_3$ are positive. Since $A,B,C>0$, two nonzero vectors with nonnegative entries have a positive inner product. This gives, for all strengths and all true waits,
+\begin{equation}\label{signs}
+\begin{gathered}
+Q_{01}<Q_{00},\quad Q_{11}>Q_{01},\quad Q_{02}>Q_{01},\quad Q_{03}>Q_{02},\quad Q_{12}<Q_{11},\\
+Q_{13}<Q_{12},\quad Q_{13}<Q_{03},\quad Q_{23}>Q_{13},\quad Q_{33}>Q_{23}.
+\end{gathered}
+\end{equation}
+For example, $Q_{01}-Q_{00}=\ip{v_0}{c_1-c_0}<0$ and $Q_{13}-Q_{03}=\ip{c_1-c_0}{v_3}<0$, because $c_1-c_0=(1-P,R)$. In the same way $Q_{11}-Q_{01}=\ip{v_1}{c_1-c_0}>0$, and the others use $c_2-c_1=(-1,0)$ and $c_3-c_2=(0,-1)$.
+
+In the following lists of increments, a question mark is an unknown sign. A list that begins with $-$ and ends with $+$ has an odd number of sign changes.
+
+\paragraph{Case $\lambda_3\le2\lambda_1$.} With $ij$ standing for $\lambda_i+\lambda_j$, the order of the exponents is $00,01,02,03,11,12$, then $13$ and $22$ in either order, then $23,33$. For $m=0$ the increments are
+\[-,+,+,?,-,-,?,?,+\qquad\text{or}\qquad-,+,+,?,-,?,?,+,+ .\]
+
+\paragraph{Case $\lambda_2\le2\lambda_1$, $\lambda_3\ge\lambda_1+\lambda_2$.} Here $\lambda_1+\lambda_3\ge2\lambda_1+\lambda_2\ge2\lambda_2$, so the order is $00,01,02,11,12$, then $22$ and $03$ in either order, then $13,23,33$. For $m=0$ the increments are
+\[-,+,?,-,?,?,-,+,+\qquad\text{or}\qquad-,+,?,-,?,?,?,+,+ .\]
+Each of the four lists has at most five sign changes, so Corollary~\ref{five} applies.
+
+The remaining rates with $\lambda_2\le2\lambda_1$, that is $2\lambda_1<\lambda_3<\lambda_1+\lambda_2$, are treated in Section~\ref{sec:gap1}.
+
+\section{Removing terms from both ends}\label{sec:ends}
+Let $\sigma_1<\dots<\sigma_s$, $\omega_k>0$, $q_k\in\mathbb R$. For a set $S=\{i,\dots,j\}$ of consecutive indices, $i<j$, put
+\[W_k=\omega_k\prod_{t\notin S}|\sigma_t-\sigma_k|\quad(k\in S),\qquad r_S(w)=\frac{\sum_{k\in S}W_kq_ke^{-\sigma_kw}}{\sum_{k\in S}W_ke^{-\sigma_kw}} .\]
+For $S=\{1,\dots,s\}$ this is $E$. Then
+\begin{equation}\label{sS}\sgn r_S'(0)=-\sgn\sum_{\substack{k<l\\k,l\in S}}W_kW_l(\sigma_l-\sigma_k)(q_l-q_k).\end{equation}
+Write $s(S)=s_0(S)$, $\rho_k=\sgn(q_{k+1}-q_k)$, and $[\,\cdot\,]$ for $1$ or $0$ according to whether the condition holds. Call the data \emph{generic} if all $\rho_k$ are nonzero.
+
+For $0\le w<\infty$ let $s_w(S)=\sgn r_S'(w)$. This is given by \eqref{sS} with $W_k$ replaced by $W_ke^{-\sigma_kw}$. For $S=\{i,\dots,j\}$ large $w$ and generic data the difference $r_S-q_i$ is asymptotically a positive multiple of $(q_{i+1}-q_i)e^{-(\sigma_{i+1}-\sigma_i)w}$, so we put $s_\infty(S)=-\rho_i$, the sign of $r_S'(w)$ for all large $w$. For an interval $J=(w_0,w_1)$ with $0\le w_0<w_1\le\infty$ let $Z_J(S)$ be the number of sign changes of $r_S'$ on $J$.
+
+\begin{lemma}\label{two}
+Let the data be generic, let $S=\{i,\dots,j\}$ have at least three elements, and suppose that $s_{w_0},s_{w_1}$ do not vanish on the sets that occur.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item[$(\T)$] For $S'=S\setminus\{j\}$: $Z_J(S)\le\max\bigl(0,\,Z_J(S')+1-[s_{w_0}(S)=s_{w_0}(S')]-[s_{w_1}(S)\ne s_{w_1}(S')]\bigr)$.
+\item[$(\Bt)$] For $S'=S\setminus\{i\}$: $Z_J(S)\le\max\bigl(0,\,Z_J(S')+1-[s_{w_0}(S)\ne s_{w_0}(S')]-[s_{w_1}(S)=s_{w_1}(S')]\bigr)$.
+\end{enumerate}
+If $S$ has two elements, then $Z_J(S)=0$.
+\end{lemma}
+\begin{proof}
+Let $\tau=\sigma_j$ in case $(\T)$ and $\tau=\sigma_i$ in case $(\Bt)$. Put $d(w)=\sum_SW_ke^{(\tau-\sigma_k)w}$ and $f=r_Sd=\sum_SW_kq_ke^{(\tau-\sigma_k)w}$. Differentiation removes the term with $\sigma_k=\tau$ and multiplies the others by $\tau-\sigma_k$. Therefore $f'/d'=r_{S'}$; in case $(\Bt)$ the common sign $-1$ cancels. From $f'=r_S'd+r_Sd'$ we get
+\[d\,r_S'=d'\,e,\qquad e:=r_{S'}-r_S,\qquad (d\,e)'=d'e+d(r_{S'}'-r_S')=d\,r_{S'}' .\]
+Let $g=d\,e$. Then $\sgn g'=\sgn r_{S'}'$, and since $d'$ has a fixed sign, $\sgn r_S'=\sgn g$ in case $(\T)$ and $\sgn r_S'=-\sgn g$ in case $(\Bt)$. So we count the sign changes of $g$. The function $g'$ changes sign $Z_J(S')$ times. Hence $J$ is divided into $Z_J(S')+1$ intervals on which $g$ is strictly monotone, and $g$ has at most one zero in each. If $g$ and $g'$ have the same sign at the left end of the first interval, then $g$ has no zero there. If they have opposite signs at the right end of the last interval (for $w_1=\infty$: for all large $w$), then $|g|$ is decreasing at the end and $g$ has no zero there. In case $(\T)$ these two conditions are $s_{w_0}(S)=s_{w_0}(S')$ and $s_{w_1}(S)\neq s_{w_1}(S')$, in case $(\Bt)$ they are $s_{w_0}(S)\ne s_{w_0}(S')$ and $s_{w_1}(S)=s_{w_1}(S')$. If the first and the last interval coincide, then $Z_J(S')=0$, and one condition suffices for the absence of a zero. For two elements $r_S$ is strictly monotone.
+\end{proof}
+
+Case $(\T)$ for $J=(0,\infty)$ is the step used by Soga (Physics Commons, issue 9743): there $s_\infty(S)=s_\infty(S')$, and the bound is $Z(S')+[s(S)\ne s(S')]$. We have not seen $(\Bt)$ elsewhere.
+
+\paragraph{The count.} Fix a table of signs $s_{w_0}(S),s_{w_1}(S)$ for all $S=\{i,\dots,j\}$, $i<j$. Put $N_J(S)=0$ if $S$ has two elements, and otherwise let $N_J(S)$ be the smaller of the right sides of $(\T)$ and $(\Bt)$, with $Z_J(S')$ replaced by $N_J(S')$. By induction $Z_J(S)\le N_J(S)$. If $J=(0,\infty)$ is cut at $w_1$ and $s_{w_1}(S)\ne0$ for all $S$, then the number of sign changes of $E'$ is at most $N_{(0,w_1)}+N_{(w_1,\infty)}$. We call $N_{(0,\infty)}$, and this sum, the \emph{count} without and with the \emph{splitting time} $w_1$. Following one fixed sequence of steps instead of the minimum also gives a bound.
+
+\begin{lemma}\label{weak}
+Let $w_1,\dots,w_m\in(0,\infty)$ be given, and suppose that $\sigma_1<\dots<\sigma_s$ and that $E$, for some $q_k$, not necessarily generic, has at least four strict local minima on $(0,\infty)$. Then there are signs $\varepsilon_w(S)$ for $w\in\{0,w_1,\dots,w_m,\infty\}$ and all $S$ such that the count without splitting and the counts with the splitting times $w_1,\dots,w_m$ formed with them are all at least $7$, and
+\begin{equation}\label{weakineq}\varepsilon_w(S)\,\bigl(-F_w(S)\bigr)\ge0\quad(w<\infty),\qquad\varepsilon_\infty(\{i,\dots,j\})\,(q_i-q_{i+1})\ge0,\end{equation}
+where $F_w(S)=\sum_{k<l}W_kW_le^{-(\sigma_k+\sigma_l)w}(\sigma_l-\sigma_k)(q_l-q_k)$. For $S=\{k,k+1\}$ the signs $\varepsilon_w(S)$ do not depend on $w$. Signs of quantities that do not vanish are the true ones.
+\end{lemma}
+\begin{proof}
+Choose four disjoint compact intervals, each with one of the minima in its interior and with larger values of $E$ at its ends. If the $q_k$ are changed by small amounts, $E$ changes by little uniformly on these intervals, so the new function still has in each of them a value below those at the ends. So it is not constant, it has a minimum inside each interval, and its derivative changes sign at least seven times. Each $F_w(S)$ and each $q_{i+1}-q_i$ is a nontrivial linear form in $q$. So there are $q^{(n)}\to q$ for which none of these finitely many forms vanishes, and for each of them the counts are at least $7$. Pass to a subsequence along which all signs are constant, and take the limit. A quantity that does not vanish for $q$ has the same sign for $q^{(n)}$, $n$ large. For $S=\{k,k+1\}$ the form $F_w(S)$ is a positive multiple of $q_{k+1}-q_k$ for every $w$, in agreement with $s_\infty(S)=-\rho_k$.
+\end{proof}
+
+\section{\texorpdfstring{The rest of the case $\lambda_2\le2\lambda_1$}{The rest of the case l2<=2 l1}}\label{sec:gap1}
+Four strict local minima persist under small changes of the rates, of $p$ and of $y$: as in the proof of Lemma \ref{weak} there are four disjoint compact intervals with larger values of $E$ at the ends than at a point inside, $E$ depends continuously on these parameters, uniformly on compact intervals, and it is analytic and by Lemma \ref{pos} not constant, so the new minima are strict. So we may assume that no two of the exponents that occur coincide, in particular $u<2$ and $x\ne2u-1$.
+
+We treat all of $1<u<2$, $2<x<1+u$, where time is scaled so that $\lambda_1=1$, $\lambda_2=u$, $\lambda_3=x$. The order of the exponents is
+\[00,\ 01,\ 02,\ 11,\ 03,\ 12,\ 22,\ 13,\ 23,\ 33,\]
+where $22$ and $13$ are exchanged if $x<2u-1$. Only the first five positions matter below. We use only steps $(\T)$ on $(0,\infty)$. Let $S_k$ be the set of the first $10-k$ exponents. The count is then the number of sign changes in the sequence $s(S_0),\dots,s(S_8)$. We have $s(S_0)=-$ by Lemma \ref{start} below, and $s(S_8)=+$ since $S_8=\{00,01\}$ and $Q_{01}<Q_{00}$.
+
+\begin{lemma}\label{start}
+$E'(0)<0$.
+\end{lemma}
+\begin{proof}
+We have $b(0)=c_0$ and $\frac65\,b'(0)=-\sum_ip_i\lambda_i(c_i-c_0)$. With $\Lambda=\sum p_i\lambda_i$ the coordinates of $\sum_ip_i\lambda_i(c_i-c_0)$ are $p_1(\lambda_1-\Lambda)<0$ and $p_1\lambda_1+p_2\lambda_2-(p_1+p_2)\Lambda<0$. So $b'(0)$ has positive coordinates, while $c_0-Y=v_0$ has negative ones. Since $A,B,C>0$, $E'(0)=2\ip{b'(0)}{v_0}<0$.
+\end{proof}
+
+\paragraph{The numbers involved.} Let $\delta=-v_0$, $\alpha=\ip\delta{(1,0)}$, $\gamma=\ip\delta{(0,1)}$ and $\tau=Q_{11}-Q_{01}$. All three are positive, and, with $c_1-c_0=(1-P,R)$, $c_2-c_1=(-1,0)$, $c_3-c_2=(0,-1)$,
+\begin{equation}\label{agt}Q_{00}-Q_{01}=(1-P)\alpha+R\gamma,\quad Q_{02}-Q_{01}=\alpha,\quad Q_{03}-Q_{01}=\alpha+\gamma,\quad Q_{11}-Q_{01}=\tau .\end{equation}
+Write $R=(1-P)r$, $p_2=(1-P)(1-r)$.
+
+\begin{lemma}\label{scalar}
+For $1<u\le2$, $\displaystyle\frac{u(2-u)}{2u-1}+\frac{5(u-1)(2-u)}{2(1+u)}<1$.
+\end{lemma}
+\begin{proof}
+With $e=u-1\in(0,1]$ the right side minus the left side is $\dfrac{3e(4e^2+e+1)}{2(e+2)(2e+1)}>0$.
+\end{proof}
+
+\begin{lemma}\label{d7}
+Let $1<u<2$ and $x>u$. For $S=\{00,01,02\}$ we have $s(S)=+$.
+\end{lemma}
+\begin{proof}
+Let $h_\sigma=\prod(t-\sigma)$ over the seven removed exponents $t\in\{2,1+u,2u,x,1+x,u+x,2x\}$, for $\sigma=0,1,u$. Up to the factor $\frac1{25}$ the weights are $W_{00}=h_0$, $W_{01}=10Ph_1$, $W_{02}=10p_2h_u$. By \eqref{agt},
+\[-F(S)=W_{00}W_{01}\bigl((1-P)\alpha+R\gamma\bigr)-W_{00}W_{02}u(P\alpha-R\gamma)-W_{01}W_{02}(u-1)\alpha .\]
+The coefficient of $\gamma$ is positive. The coefficient of $\alpha$ divided by $10P(1-P)h_0h_1$ is
+\[1-(1-r)\Bigl(u\frac{h_u}{h_1}+10(u-1)\frac{h_u}{h_0}\Bigr).\]
+All $t$ are $\ge u$, so each factor $\frac{t-u}{t-\sigma}$ is at most $1$. Keeping $t=2,\,1+u,\,2u$ in $h_u/h_1$ gives $u\frac{h_u}{h_1}\le u\cdot\frac{2-u}{1}\cdot\frac1u\cdot\frac u{2u-1}=\frac{u(2-u)}{2u-1}$. Keeping the same three in $h_u/h_0$ gives $10(u-1)\frac{h_u}{h_0}\le10(u-1)\frac{2-u}2\cdot\frac1{1+u}\cdot\frac12=\frac{5(u-1)(2-u)}{2(1+u)}$. Lemma \ref{scalar} completes the proof.
+\end{proof}
+
+Since $s(S_7)=s(S_8)=+$ and $s(S_0)=-$, the count is odd and at most $7$, and it is $7$ only if the signs $s(S_0),\dots,s(S_7)$ alternate. Then $s(S_5)=+$ and $s(S_6)=-$, as $s(S_0)=-$; here $S_5=\{00,01,02,11,03\}$ and $S_6=\{00,01,02,11\}$.
+
+\begin{lemma}\label{d56}
+Let $1<u<2$ and $2<x<1+u$. If $s(S_5)\ge0$, then $s(S_6)>0$.
+\end{lemma}
+\begin{proof}
+Let $\pi_\sigma=\prod(t-\sigma)$ over $t\in\{1+u,2u,1+x,u+x,2x\}$, for $\sigma\in\{0,1,u,2,x\}$. These are the products in the weights of $S_5$; for $S_6$ they are multiplied by $x-\sigma$. By \eqref{agt} the quantities $F_5=-F(S_5)$ and $F_6=-F(S_6)$, with weights as in \eqref{sS}, are linear in $\alpha,\gamma,\tau$:
+\[F_5=a_5\alpha+g_5\gamma-h_5\tau,\qquad F_6=a_6\alpha+g_6\gamma-h_6\tau .\]
+Put
+\[K=\pi_0x+10P\pi_1(x-1)+25P^2\pi_2(x-2)+10\pi_u(x-u)(1-P)(1-r)>0 .\]
+Direct expansion (checked symbolically by \texttt{gap1\_check.py}) gives
+\begin{align*}
+h_5&=\tfrac2{25}P^2\pi_2\bigl(\pi_0+5P\pi_1+5\pi_u(2-u)(1-P)(1-r)-5\pi_x(x-2)r(1-P)\bigr),\\
+h_6&=\tfrac2{25}P^2\pi_2(x-2)\bigl(\pi_0x+5P\pi_1(x-1)+5\pi_u(x-u)(2-u)(1-P)(1-r)\bigr),\\
+a_6h_5-a_5h_6&=\tfrac4{3125}(1-P)P^3\pi_2\,K\,L_1,\qquad g_6h_5-g_5h_6=\tfrac4{3125}(1-P)rP^2\pi_2\,K\,L_2,
+\end{align*}
+with
+\begin{align*}
+L_1&=\pi_0\pi_1+r\pi_x(x-2)\bigl(\pi_0x+5\pi_1(x-1)\bigr)-(1-r)\pi_u(2-u)\bigl(\pi_0u+5\pi_1(u-1)\bigr),\\
+L_2&=(1-P)(1-r)\bigl(\pi_0\pi_uu(2-u)+\pi_0\pi_xx(x-2)+5\pi_u\pi_x(x-u)(x-2)(2-u)\bigr)\\
+&\quad+P\bigl(\pi_0\pi_1+5\pi_1\pi_x(x-1)(x-2)+\pi_0\pi_xx(x-2)\bigr).
+\end{align*}
+Clearly $h_6>0$ and $L_2>0$. For $L_1$ we use $\frac{\pi_u}{\pi_1}\le\frac1u\cdot\frac u{2u-1}$ and $\frac{\pi_u}{\pi_0}\le\frac1{1+u}\cdot\frac12$ from the factors $t=1+u,2u$. So the last term of $L_1$ is at most $\pi_0\pi_1$ times the left side in Lemma \ref{scalar}, and $L_1>0$. For $h_5$ the factors $t=1+x$ and $t=2x$ give $5(x-2)\frac{\pi_x}{\pi_0}\le\frac{5(x-2)}{2(1+x)}<1$, because $x<4$; so $h_5>0$. Hence
+\[h_5F_6-h_6F_5=(a_6h_5-a_5h_6)\alpha+(g_6h_5-g_5h_6)\gamma>0 .\]
+If $F_5\ge0$, then $h_5F_6>h_6F_5\ge0$, so $F_6>0$.
+\end{proof}
+Lemma \ref{d56} contradicts $s(S_5)=+$, $s(S_6)=-$, also in the weak form \eqref{weakineq}. So the count is at most $5$, and by Lemma \ref{weak} there are at most three strict local minima.
+
+
+\section{Well separated rates}\label{sec:II}
+\begin{proposition}\label{prop:II}
+If $\lambda_2\ge2\lambda_1$, $\lambda_3\ge2\lambda_2$ and $AC\ge\frac{33}{10}B^2$, then $E$ has at most three strict local minima.
+\end{proposition}
+Let $\lambda_2\ge2\lambda_1$ and $\lambda_3\ge2\lambda_2$. The order of the exponents is $00,01,11,02,12,22,03,13,23,33$. For $m=0$ the increments are
+\[-,+,?,?,?,?,-,+,+ .\]
+Seven sign changes are possible only if the four unknown signs are $-,+,-,+$. In particular $Q_{22}<Q_{12}$ and $Q_{22}<Q_{03}$. Now take $m=4$, and let $\bar Q$ be the weighted mean of the first five values $Q_{00},Q_{01},Q_{11},Q_{02},Q_{12}$. The increments are
+\[-,?,?,?,\ \sgn(Q_{22}-\bar Q),\ ?,-,+,+ .\]
+If $Q_{22}\ge\bar Q$, there are at most five sign changes. By Corollary~\ref{five}, four strict local minima would therefore require
+\begin{equation}\label{three}Q_{22}<Q_{12},\qquad Q_{22}<Q_{03},\qquad Q_{22}<\bar Q .\end{equation}
+We show that these three inequalities contradict each other when $AC\ge\frac{33}{10}B^2$.
+
+\paragraph{Explicit form.} With $s_i=e^{-\lambda_iy}$ let $k=\frac{a+s_1}{a+s_3}$ and $D=p_1k+p_2\frac{a+s_2}{a+s_3}+p_3$. Then
+\[Y_1=\frac{Pk}D,\qquad z=\frac RD,\qquad 1<k<6,\qquad 1\le D\le R+(1-R)k .\]
+Put $N=\frac65-R$, $\kappa=AC/B^2$ and $q=kPA/(RB)>0$. Since $c_2-c_1=(-1,0)$,
+\[Q_{22}-Q_{12}=\ip{v_2}{c_2-c_1}=AY_1-Bz=\frac{RB}D(q-1),\]
+so the first condition in \eqref{three} is $q<1$. Expanding the second difference in the same variables gives
+\begin{equation}\label{H}Q_{22}-Q_{03}=\frac{RB^2}{ADk}\,H,\qquad H=\kappa k(1+R-D)-q(kR+k-D+R)+Rq^2 .\end{equation}
+For $\bar Q$, let $\mu=a+P$, $w_0=av_0+Pv_1$ and $e=(6P,-R)$. The first five terms of the numerator of \eqref{avg} have the sum $|w_0|^2+2p_2\ip{w_0}{v_2}$ at $w=0$ and the total weight $\mu^2+2\mu p_2$. As $a(c_0-c_2)+P(c_1-c_2)=(aP+P,-aR)=ae$, we have $w_0=\mu v_2+ae$, and with $\mu+p_2=N$
+\begin{equation}\label{G}
+\begin{aligned}
+(\mu^2+2\mu p_2)(Q_{22}-\bar Q)&=-a^2|e|^2-2aN\ip e{v_2}=\frac{aR^2B^2}{ADk^2}\,G,\\
+G&=6\bigl(2Nk-\tfrac65D\bigr)q^2-2\bigl(N(6+k)-\tfrac65D\bigr)qk+\bigl(2N-\tfrac15D\bigr)\kappa k^2 .
+\end{aligned}
+\end{equation}
+
+\begin{lemma}\label{cert}
+Let $\kappa=\frac{33}{10}$. For all $R,q\in[0,1]$, $k\in[1,6]$ and $D\in[1,R+(1-R)k]$, either $G>0$, or both $H>0$ and $D<1+R$.
+\end{lemma}
+\begin{proof}[Proof (computer-assisted)]
+Put $D=1+\eta(1-R)(k-1)$ with $\eta\in[0,1]$. Then $G$, $H$ and $1+R-D$ are polynomials in $(R,k,\eta,q)$. The program \texttt{cert\_region2.py} bisects the box $[0,1]\times[1,6]\times[0,1]\times[0,1]$ and shows on each piece that all Bernstein coefficients of $G$ are positive, or that all those of $H$ and of $1+R-D$ are positive. It uses integer arithmetic only and ends with $69\,793$ pieces.
+\end{proof}
+
+\begin{proof}[Proof of Proposition \ref{prop:II}]
+Suppose that \eqref{three} holds with $\kappa\ge\frac{33}{10}$. Then $0<q<1$, $H<0$ and $G<0$. The coefficient of $\kappa$ in $G$ is positive, since $D\le R+6(1-R)$ gives $2N-\frac15D\ge\frac65-R>0$. So $G$ increases with $\kappa$, and if $D<1+R$, so does $H$. For $\kappa=\frac{33}{10}$ and the same $R,k,D,q$ we would thus have $G<0$, and $H<0$ if $D<1+R$. This contradicts Lemma~\ref{cert}.
+\end{proof}
+
+\begin{lemma}\label{sep}
+If $u,v\ge2$ and $\max(u,v)\ge40$, then $AC>\frac{33}{10}B^2$.
+\end{lemma}
+\begin{proof}
+Let $\alpha(t)=\log\frac{(1+t)^2}{4t}$ and $\beta(t)=\log\frac{2t}{1+t}$ for $t>1$. Then $A=\alpha(u)$, $C=\alpha(v)$, and $B$ increases in $u$ and in $v$, as $\partial_uB=\frac{v-1}{(1+uv)(1+u)}>0$, with the limits $\beta(v)$ as $u\to\infty$ and $\beta(u)$ as $v\to\infty$. So $B<\min(\beta(u),\beta(v))$. Both functions increase: $\alpha'(t)=\frac{t-1}{t(t+1)}$, $\beta'(t)=\frac1{t(t+1)}$. Suppose $v\ge40$. Then $\frac{AC}{B^2}\ge\frac{\alpha(u)}{\beta(u)^2}\alpha(40)$, and $\alpha(40)>2.3519$. We need $\alpha(u)/\beta(u)^2>1.4032$. For $u\ge5.7$ this follows from $\beta<\log2$ and $\alpha(u)\ge\alpha(5.7)>0.677$; for $2\le u\le5.7$ it is checked by interval arithmetic (\texttt{range2.py}). The case $u\ge40$ is the same with $u$ and $v$ exchanged.
+\end{proof}
+
+\section{The curve and its curvature}\label{sec:geo}
+From now on time is $s=\lambda_2w$. Put $\varepsilon=1/u$, $\eta=v-1$, $\bar r=p_3/(1-P)$, $\bar s=1-\bar r$, $q=1-P$, $R=q\bar r$, $p_2=q\bar s$, and
+\[f=e^{-\varepsilon s},\quad x=e^{-s},\quad g=e^{-\eta s},\qquad D=a+Pf+p_2x+Rxg .\]
+(The letter $x$ is no longer $\lambda_3/\lambda_1$.) We subtract $(0,1)$ from the points $c_i$ of Section~\ref{sec:avg}; then $c_0=(P,-R)$, $c_1=(1,0)$, $c_2=0$, $c_3=(0,-1)$ and
+\[b(s)=\frac{ac_0+Pfc_1+p_2xc_2+Rxgc_3}{D},\qquad E=|b(s)-b(s_y)|^2,\]
+where the plane carries the metric with the Gram matrix $\bigl(\begin{smallmatrix}A&B\\B&C\end{smallmatrix}\bigr)$, $A,B,C>0$, $AC>B^2$. Primes are derivatives in $s$. From $D^2b'=\sum_{i<j}\pi_i\pi_j(\lambda_j-\lambda_i)(c_i-c_j)e^{-(\lambda_i+\lambda_j)s}$ (rates in units of $\lambda_2$),
+\begin{equation}\label{W}\begin{aligned}
+(D^2b')_1&=-aPq\varepsilon f+aPp_2x+aPRv\,xg+Pp_2(1-\varepsilon)fx+PR(v-\varepsilon)fxg,\\
+(D^2b')_2&=-aPR\varepsilon f-ap_2Rx+aRv(P+p_2)xg+PR(v-\varepsilon)fxg+p_2R\eta\,x^2g .
+\end{aligned}\end{equation}
+
+\begin{lemma}\label{noinf}
+$\det(b',b'')<0$ for all $s\ge0$. More precisely \[\det(b',b'')=-aPp_2R\,\varepsilon(1-\varepsilon)\,D^{-3}e^{-(1+\varepsilon)s}\,\hat d(s)\] with
+\begin{equation}\label{dhat}\hat d=1-\beta g+\frac{v\eta}{\varepsilon(1-\varepsilon)}\frac{xg}{f}+\frac{(v-\varepsilon)\eta}{a\varepsilon}\,xg>0,\qquad\beta=\frac{v(v-\varepsilon)}{1-\varepsilon}.\end{equation}
+\end{lemma}
+\begin{proof}
+$b=N/D$ with $N$ and $D$ sums of the four exponentials, so $\det(b',b'')$ is $D^{-3}$ times the Wronskian of $D,N_1,N_2$, which is a sum over triples $i<j<k$ of $\pi_i\pi_j\pi_k$, the area form of $c_i,c_j,c_k$, a Vandermonde factor and $e^{-(\lambda_i+\lambda_j+\lambda_k)s}$. The four area forms are, up to one common sign, $R$, $-p_2$, $P$ and $1$, so that all four products $\pi_i\pi_j\pi_k\cdot$area contain the factor $Pp_2R$, and \eqref{dhat} follows. Consider $F=\varepsilon(1-\varepsilon)-\varepsilon v(v-\varepsilon)g+v\eta\,xg/f$, which is $\varepsilon(1-\varepsilon)$ times the first three terms. $F'=\eta v(v-\varepsilon)g(\varepsilon-x/f)$, and $x/f=e^{-(1-\varepsilon)s}$ is decreasing. So $F$ is smallest where $x/f=\varepsilon$, and there $F=\varepsilon(1-\varepsilon)(1-vg)$ with $g=\varepsilon^{\eta/(1-\varepsilon)}$. Since $\log(1/\varepsilon)>1-\varepsilon$ and $\log(1+\eta)<\eta$, we have $vg<1$. The last term of $\hat d$ is positive.
+\end{proof}
+
+So $b$ is a curve without inflection, which turns clockwise. Let $\theta$ be the angle, in the metric, through which the tangent $T$ has turned since $s=0$, $\rho>0$ the radius of curvature, and
+\[\ell=(\log\kappa)'=-(\log\rho)',\qquad\kappa=1/\rho .\]
+
+\begin{lemma}\label{turn}
+The tangent starts in the open quadrant $(+,+)$ and tends to the direction $(-,-)$. The total angle is $\Theta<\frac{3\pi}2$. If $s$ is a time when $T$ has the signs $(+,-)$, then the angle from $s$ on is less than $\pi$.
+\end{lemma}
+\begin{proof}
+In \eqref{W} the second component has the exponents $\varepsilon<1<v<v+\varepsilon<v+1$ with the signs $-,-,+,+,+$. The first has the exponents $\varepsilon<1$, then $v$ and $1+\varepsilon$ in some order, possibly equal, and $v+\varepsilon$, with the signs $-,+,+,+,+$. So there is one sign change in each, and by Descartes' rule for real exponents each changes sign at most once, from $+$ to $-$ as $s$ increases. Both are positive at $s=0$ (proof of Lemma \ref{start}). Since the curve turns clockwise, $T$ passes from $(+,+)$ through $(+,-)$ to $(-,-)$. Let $\varphi_0<\frac\pi2$ be the angle between the coordinate axes; it is acute since $B>0$. The quadrants $(+,+)$ and $(-,-)$ have the angle $\varphi_0$ and $(+,-)$ has the angle $\pi-\varphi_0$. So $\Theta<\pi+\varphi_0$, and from $(+,-)$ on the angle is less than $\pi$.
+\end{proof}
+
+Fix $y$, let $b_y,\theta_y,\rho_y$ be the values at $s_y$, and $h(\theta)=\ip{b-b_y}{T}$, which has the sign of $E'$. Since $db/d\theta=\rho T$ and $T_{\theta\theta}=-T$,
+\begin{equation}\label{hode}h_{\theta\theta}+h=\rho_\theta,\qquad h(\theta)=\int_{\theta_y}^{\theta}\rho(t)\cos(\theta-t)\,dt .\end{equation}
+So $h$ has the sign of $\theta-\theta_y$ for $0<|\theta-\theta_y|\le\frac\pi2$. The sign of $\rho_\theta$ is the sign of $-\ell$.
+
+\begin{lemma}\label{arcs}
+Let $h=0$ at $\alpha<\beta$, $\beta-\alpha<\pi$, and $h>0$ ($h<0$) between. Then $\ell>0$ ($\ell<0$) somewhere in $(\alpha,\beta)$.
+\end{lemma}
+\begin{proof}
+Let $h>0$. Multiply \eqref{hode} by $\sin(\theta-\alpha)>0$ and integrate by parts: $\int_\alpha^\beta\rho_\theta\sin(\theta-\alpha)\,d\theta=h_\theta(\beta)\sin(\beta-\alpha)\le0$. If $\rho_\theta\ge0$ on the arc, then $\rho_\theta=0$ on it and $h_\theta(\beta)=0=h(\beta)$, so $h=0$ on the arc. This is a contradiction.
+\end{proof}
+
+\begin{proposition}\label{geo}
+Suppose $E$ has at least four strict local minima. Then
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item \emph{either} the function $\ell$ passes at least twice from negative to positive values within the part $\theta\ge\frac\pi2$ of the curve,
+\item \emph{or} there are at least three disjoint maximal intervals, on the whole curve, on which $\ell$ takes positive values and which are separated by points with $\ell<0$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+By Lemma \ref{start} $E'<0$ near $s=0$. So $h$ has at least seven sign changes $\theta_1<\dots<\theta_7$, from $-$ to $+$ at those with odd index. We may take consecutive ones; $h$ is analytic. As $h$ changes from $-$ to $+$ at $\theta_y$, $\theta_y=\theta_j$ with $j$ odd, and if $j\ge9$ the argument for $j=7$ applies. All other zeros differ from $\theta_y$ by more than $\frac\pi2$. Between two sign changes there may be double zeros of $h$; then Lemma \ref{arcs} is applied to one of the smaller arcs.
+
+\emph{$j=1$.} Then $\theta_2>\frac\pi2$, and since $\Theta<\frac{3\pi}2$, all arcs between $\theta_2,\dots,\theta_7$ are shorter than $\pi$. On the five arcs $h$ has the signs $-,+,-,+,-$. By Lemma \ref{arcs} $\ell$ takes values with these signs in this order, which gives (i).
+
+\emph{$j\in\{3,5,7\}$.} Now $\theta_1<\theta_y-\frac\pi2$. All arcs between consecutive $\theta_i$ are shorter than $\pi$: those which do not contain $\theta_y$ at an end lie on one side of $\theta_y$, within $\Theta-\frac\pi2<\pi$; the arc on the right of $\theta_y$ is shorter than $\Theta-\theta_y<\Theta-\frac\pi2$; the arc on the left has length $\theta_y-\theta_{j-1}$, which is at most $\theta_y$; if $j<7$ there is a zero to the right, so $\theta_y<\Theta-\frac\pi2<\pi$, and if $j=7$, then $\theta_{6}$ is a zero with $\theta_y-\theta_6>\frac\pi2$ and $\theta_6$ is not needed as an arc: we use only the arcs $(\theta_1,\theta_2)$, $(\theta_3,\theta_4)$, $(\theta_5,\theta_6)$ and those between them. On $(\theta_1,\theta_2),(\theta_2,\theta_3),\dots$ the signs of $h$ are $+,-,+,-,+,\dots$, so $\ell$ takes values of the signs $+,-,+,-,+$ in this order. This is (ii).
+\end{proof}
+
+So it suffices to prove, for each choice of parameters, the two assertions
+\begin{description}
+\item[(C1)] for $\theta\ge\frac\pi2$, $\ell$ passes at most once from negative to positive values;
+\item[(C2)] on the whole curve there are at most two maximal intervals with $\ell>0$, in the sense of (ii);
+\end{description}
+or, for some parameters, to bound the number of zeros of $h$ directly:
+
+\begin{lemma}\label{circ}
+Let $0\le s_1\le s_*<\infty$ and $\Lambda_0\ge\int_0^{s_*}|\ell|\,ds$. Suppose that on $(s_*,\infty)$ there are at most two alternating sign intervals of $\ell$, or that there are at most three and $T(s_1)$ has the signs $(+,-)$. Let $z_1=b(s_1)+\rho(s_1)N(s_1)$ be the centre of curvature at $s_1$ ($N$ is the unit normal on the right), let $0<\alpha_0\le1$ and $|z_1-b(s)|\ge\alpha_0\,\rho(s_1)$ for all $s\ge s_1$. If $e^{\Lambda_0}-1\le0.7\,\alpha_0$, then $E$ has at most three strict local minima.
+\end{lemma}
+\begin{proof}
+Let $z(\theta)=b+\rho N$ be the evolute. Then $dz/d\theta=\rho_\theta N$. If $s_y\le s_*$, let $z^*,\rho^*$ be the centre and the radius of curvature at $s_y$; then $|z^*-b_y|=\rho^*$. If $s_y>s_*$, let them be those at $s_1$; then $|z^*-b_y|\ge\alpha_0\rho^*$. On $[0,s_*]$ we have $|\log(\rho/\rho^*)|\le\Lambda_0$ and $|z(\theta)-z^*|\le\int|\rho_\theta|\,d\theta\le\rho^*(e^{\Lambda_0}-1)$. Since $\ip NT=0$,
+\[h=\ip{z(\theta)-b_y}T=\ip{z^*-b_y}T+e,\qquad h_\theta=\ip{z(\theta)-b_y}{T_\theta}=\ip{z^*-b_y}{T_\theta}+e_1\] with $|e|,|e_1|\le\rho^*(e^{\Lambda_0}-1)$.
+So $h/|z^*-b_y|=\sin(\theta-\theta_0)+\tilde e$, $h_\theta/|z^*-b_y|=\cos(\theta-\theta_0)+\tilde e_1$ with $|\tilde e|,|\tilde e_1|\le0.7$. Where $h=0$, the distance of $\theta-\theta_0$ from the nearest multiple of $\pi$ is at most $\arcsin0.7<\frac\pi4$, and there $|\cos|>0.714>|\tilde e_1|$. So $h$ has at most one zero near each multiple. Zeros near three multiples would need an interval of length at least $2\pi-\frac\pi2=\frac{3\pi}2>\Theta$. So $h$ has at most two zeros on $[0,s_*]$, and at most one if $\theta(s_*)<\frac\pi2$, since zeros near different multiples are more than $\frac\pi2$ apart.
+
+If the second component of $T(s_*)$ is not positive, then all arcs on $(s_*,\infty)$ are shorter than $\pi$ by Lemma \ref{turn} (if it is zero, by the same proof, as the limit direction is in the open quadrant). By Lemma \ref{arcs} the arcs between consecutive sign changes of $h$ need alternating signs of $\ell$, so there are at most $3+1$ sign changes. Altogether there are at most six, and four minima need seven. This includes the case that $T(s_1)$ has the signs $(+,-)$.
+
+Otherwise $\theta(s_*)<\frac\pi2$, and there are at most two sign intervals on $(s_*,\infty)$. As $\Theta<\frac{3\pi}2$, at most one of the arcs on $(s_*,\infty)$ between consecutive sign changes of $h$ has length $\pi$ or more. If there is none, there are at most three sign changes. If there is one, the arcs before it and after it are shorter, and the last one before it and the first one after it have the same sign; so these arcs together are at most three, and there are at most five sign changes on $(s_*,\infty)$. Altogether there are again at most six.
+\end{proof}
+
+\begin{lemma}\label{circb}
+Let $0<s_a\le s_1\le s_*<\infty$ and $\Lambda_0\ge\int_{s_a}^{s_*}|\ell|\,ds$. Suppose that $\ell\le0$ on $[0,c]$ and $\ell\ge0$ on $[c,s_a]$ for some $c\in[0,s_a]$, that on $(s_*,\infty)$ there are at most two alternating sign intervals of $\ell$, that $\theta(s_a)<\pi$ and $\theta(s_*)-\theta(s_a)<\frac\pi2$, and that $T(s_1)$ has the signs $(+,-)$. Let $z_1$ and $\alpha_0\in(0,1]$ be as in Lemma \ref{circ}, $\Lambda_a=\int_0^c|\ell|\,ds$, and suppose in addition that $\alpha_0\le e^{-\Lambda_a}$ and $\theta(c)\le\frac\pi2$, or that $c=s_a$ and $\alpha_0\le2e^{-\Lambda_a}-1$. If $e^{\Lambda_0}-1\le0.7\,\alpha_0$, then $E$ has at most three strict local minima.
+\end{lemma}
+\begin{proof}
+On $[s_a,s_*]$ we argue as in the last proof, with the centre $z^*$ and the radius $\rho^*$ of curvature at $s_y$ if $s_a\le s_y\le s_*$, at $s_1$ if $s_y>s_*$, and at $s_a$ if $s_y<s_a$. We show $|z^*-b_y|\ge\alpha_0\rho^*$ in the last case. If $s_y\ge c$, then $\rho$ does not increase between $s_y$ and $s_a$, the evolute has the length $\rho_y-\rho^*$ there, and $|z^*-b_y|\ge\rho_y-(\rho_y-\rho^*)=\rho^*$. Let $s_y<c$. Then $\rho$ does not decrease up to $c$ and does not increase from $c$ to $s_a$; so $\rho_y\ge e^{-\Lambda_a}\rho(c)\ge e^{-\Lambda_a}\rho^*$. If $c=s_a$, then $|z^*-b_y|\ge\rho_y-(\rho^*-\rho_y)\ge(2e^{-\Lambda_a}-1)\rho^*$. If $\theta(c)\le\frac\pi2$, let $\gamma=\cos(\theta(c)-\theta_y)\in[0,1]$. Since $\cos(\theta-\theta_y)$ is at least $\gamma$ for $\theta_y\le\theta\le\theta(c)$ and at most $\gamma$ for $\theta(c)\le\theta\le\theta(s_a)<\pi$,
+\[|z^*-b_y|\ge\ip{z^*-b_y}{N(s_y)}=\rho_y+\int_{\theta_y}^{\theta(s_a)}\rho_\theta\cos(\theta-\theta_y)\,d\theta\ge\rho_y+\gamma(\rho^*-\rho_y)\ge\min(\rho_y,\rho^*)\ge e^{-\Lambda_a}\rho^* .\]
+So $h$ has at most one zero near each multiple of $\pi$ on $[s_a,s_*]$, and zeros near different multiples are more than $\frac\pi2$ apart: $h$ has at most one zero on $[s_a,s_*]$. On $[0,s_a]$ there are at most two sign changes of $h$: as $E'<0$ near $s=0$, the first one is from $-$ to $+$, and if there were three, the two arcs between them, which are shorter than $\pi$, would by Lemma \ref{arcs} contain values $\ell>0$ and then $\ell<0$. On $(s_*,\infty)$ the arcs are shorter than $\pi$ by Lemma \ref{turn}, and by Lemma \ref{arcs} there are at most three sign changes. Altogether there are at most six, and four minima need seven.
+\end{proof}
+
+\paragraph{Formulas for $\ell$.} Write $D^2b'=-aPq\varepsilon f\,V$ with
+\begin{equation}\label{V}\begin{gathered}V=\bigl(1-ky_1,\ \bar r(1-ky_2)+K\bigr),\qquad k=\frac{x}{\varepsilon f}=\frac{e^{-(1-\varepsilon)s}}\varepsilon,\\
+y_2=g\Bigl(v+\frac{(v-\varepsilon)f}a\Bigr),\quad y_1=\bar s\Bigl(1+\frac{(1-\varepsilon)f}a\Bigr)+\bar ry_2,\quad K=k\,\frac{q\bar s\bar r}P\,N_1,\quad N_1=1-vg-\frac{\eta xg}a .\end{gathered}\end{equation}
+From $\kappa=|\det(b',b'')|/|b'|^3$ (up to a constant) and Lemma \ref{noinf},
+\begin{equation}\label{ell}\ell=\frac{\hat d'}{\hat d}-(1-2\varepsilon)+\frac{3D'}D-\frac{3\ip V{V'}}{|V|^2}.\end{equation}
+Let $m_1=Pf/D$, $w=(p_2x+vRxg)/D$, so $D'/D=-\varepsilon m_1-w$. Let $e_2=(0,1)$, $\tilde\theta=\ip V{Ke_2}/|V|^2$, $\tilde\rho=-K'/K=1-\varepsilon-n_1$, $n_1=N_1'/N_1$, $X=\tilde\rho\tilde\theta$ and $R_0=3\ip V{((ky_1)',\bar r(ky_2)')}/|V|^2$. Then
+\begin{equation}\label{ell2}\tfrac13\ell=\tfrac13\frac{\hat d'}{\hat d}+X+\tfrac13R_0-w-\tfrac{1-2\varepsilon}3-\varepsilon m_1\qquad\text{where }N_1\ne0.\end{equation}
+
+\section{\texorpdfstring{The tail for $u\ge2.5$}{The tail for u>=2.5}}\label{sec:tail}
+\begin{lemma}\label{tail}
+Let $\varepsilon\le0.4$ and $s\ge S_1=\max(14,\log\frac1\varepsilon+9)$. If $\ell(s)=0$, then $\ell'(s)<0$. So on $[S_1,\infty)$ the function $\ell$ changes sign at most once, from $+$ to $-$.
+\end{lemma}
+\begin{proof}
+\emph{Bounds.} (1) $k(1+5f)\le7.7\cdot10^{-4}$, as $k$ and $f$ decrease in $s$, and at $s=S_1$ this is a function of $\varepsilon$ alone. Since $e^{\eta s}\ge1+\eta$, we have $vg\le1$ and $0\le y_1,y_2\le1+5f$. The terms of $ky_i$ are products of $k$ with $1,f,g,fg$ whose decay rates are at most $1$, except that $g$ contributes $\eta vg\le\frac1{s-1}$ and $\eta^2vg\le\frac1{(s-1)^2}$, see (3); this gives at most a factor $(\frac{14}{13})^2$ in the second derivative. So $|ky_i|,|(ky_i)'|,|(ky_i)''|\le\kappa_0:=9\cdot10^{-4}$, and $ky_i$ is decreasing.
+
+(2) Because $B>0$, for vectors with nonnegative components the norm and the inner product are increasing in each component. $V$, $Ke_2$ and $V-Ke_2$ have positive components, $N_1>0$ by (3). So $0<\tilde\theta<1$, $|V|\ge(1-\kappa_0)|(1,\bar r)|$ and $|V|\ge|Ke_2|$. This gives $|R_0|\le3\kappa_0/(1-\kappa_0)$, and with $V'=-((ky_1)',\bar r(ky_2)')-\tilde\rho Ke_2$, that is $|V'|\le(1+2\kappa_0)|V|$, $|R_0'|\le13\kappa_0$.
+
+(3) Let $n=\eta vg/(1-vg)$. From $e^{\eta s}\ge1+\eta s+\frac12\eta^2s^2$ and $s^2\ge2(s-1)$ we get $n\le\frac1{s-1}$. With $\tau=-\log(vg)=\eta s-\log(1+\eta)\ge\eta(s-1)$ and $2\sinh\frac\tau2\ge\tau$ we get $n(\eta+n)=\eta^2vg/(1-vg)^2\le\frac1{(s-1)^2}$. Note $n'=-n(\eta+n)$. The term $E=\eta xg/a$ in $N_1=1-\chi-E$, $\chi=vg$, changes the bounds for $n_1$ and $-n_1'$ by a relative amount less than $2\cdot10^{-4}$. For, $E=5\eta x\chi/v$ and $1-\chi\ge\eta(s-1)\sqrt\chi$ give $E\le\frac{5x}{s-1}(1-\chi)$, and
+\[N_1'=\eta\chi(1+5x),\qquad N_1'^2-N_1N_1''=\eta^2\chi\Bigl(1+10x\chi-\frac{5\eta x\chi}v+5x\,\frac{v(1-\chi)}\eta\Bigr),\]
+where $v(1-\chi)/\eta\le2s$: for $\eta\le1$ use $v\le2$ and $1-\chi\le-\log\chi\le\eta s$, for $\eta\ge1$ use $v\le2\eta$. Finally $10xs\le140e^{-14}<1.2\cdot10^{-4}$.
+
+(4) $0\le\hat d'/\hat d$ up to $10^{-4}$, and $\hat d'/\hat d\le\frac1{s-t_0}+10^{-4}$ with $t_0=\frac{2-\varepsilon}{1-\varepsilon}\le\frac83$. For, $\hat d'\le\eta\beta g$ and $\hat d\ge1-\beta g$, where $\beta=1+\eta t_0+\frac{\eta^2}{1-\varepsilon}$, and $\eta\beta(s-t_0)\le e^{\eta s}-\beta$ follows from $e^{\eta s}\ge1+\eta s+\frac12\eta^2s^2+\frac16\eta^3s^3$ by comparing coefficients: $t_0(s-t_0)+\frac1{1-\varepsilon}\le\frac12s^2$ and $\frac{s-t_0}{1-\varepsilon}\le\frac16s^3$ for $s\ge14$. Moreover
+\begin{equation}\label{ddh}\hat d'=\eta\beta g\,\bigl(1-k-5(1-\varepsilon)kf\bigr),\end{equation}
+so $\hat d''\le\eta\beta g\,k(1+5f)$, and the derivative of $\hat d'/\hat d$ is at most $\frac{\eta\beta g}{1-\beta g}k(1+5f)\le\frac{7.7\cdot10^{-4}}{s-t_0}<10^{-4}$. All bounds in (1)--(4) decrease in $s$, so they hold for all $s\ge S_1$.
+
+(5) $\tilde\theta'\le-\tilde\rho\tilde\theta(1-\tilde\theta)+3\kappa_1\tilde\theta$, $\kappa_1=\kappa_0/(1-\kappa_0)$: with $U=Ke_2$, $U'=-\tilde\rho U$ and $Q=((ky_1)',\bar r(ky_2)')$,
+\[\tilde\theta'=-\tilde\rho\frac{|U|^2}{|V|^2}-\tilde\rho\tilde\theta+2\tilde\rho\tilde\theta^2-\frac{\ip QU}{|V|^2}+2\tilde\theta\frac{\ip VQ}{|V|^2},\]
+where $|U|^2/|V|^2\ge\tilde\theta^2$ by Cauchy--Schwarz and $|\ip QU|\le\kappa_1\ip VU$ by monotonicity.
+
+\emph{Conclusion.} Let $\ell=0$. By \eqref{ell2}, (2), (4) and $w\le6x<10^{-5}$,
+\[X\ge\tfrac{1-2\varepsilon}3+\varepsilon m_1-0.0304,\qquad X\le\tfrac{1-2\varepsilon}3+\varepsilon m_1+0.001 .\]
+Since $\varepsilon m_1\le\varepsilon\frac{5f}{1+5f}\le0.0583$ and $\tilde\rho\ge1-\varepsilon-0.0771$, we have $\tilde\rho-X\ge0.53-\frac\varepsilon3\ge0.396$. Hence with (3) and (5)
+\[X'=\tilde\rho'\tilde\theta+\tilde\rho\tilde\theta'\le-X\Bigl(\tilde\rho-X-3\kappa_1-\frac{1.001}{169\,\tilde\rho}\Bigr)\le-0.38\,X .\]
+Since $D'<0$ and $v^2g\le1$, $-w'\le(p_2x+v^2Rxg)/D\le5x<10^{-5}$. As $m_1'=-m_1(\varepsilon-\varepsilon m_1-w)$, the last term of \eqref{ell2} contributes at most $\varepsilon^2m_1$ to $\frac13\ell'$, up to $10^{-5}$. So
+\[\tfrac13\ell'\le-0.38\Bigl(\tfrac{1-2\varepsilon}3-0.0304\Bigr)-0.38\,\varepsilon m_1+\varepsilon^2m_1+\tfrac{13}3\kappa_0+3\cdot10^{-4}\le-0.008<0 .\qedhere\]
+\end{proof}
+The numerical claims about functions of $\varepsilon$ alone were verified for all $\varepsilon\in(0,0.4]$ with interval arithmetic (\texttt{tail\_interval.py}).
+
+\section{The program for a finite window}\label{sec:window}
+The program \texttt{vx.cpp} proves (C1), and in a second run (C2), on boxes of parameters, given what is known about $\ell$ after a time $S_1$. It bisects boxes in four coordinates. On a box it divides $[0,S_1]$ into cells. On a cell it computes Taylor models (degree three in the box coordinates and $s$, with remainders, outward rounding) of $\ell$ and its first three derivatives, or of $G\ell$ and its first two derivatives where $G>0$ is proportional to $|D^2b'|^2$ and may vanish on the closed box, or the signs of $e^{-\eta s}(e^{\eta s}\ell)'$ and $e^{-\eta s}(e^{\eta s}\ell)''$, if the signs of $\ell'$ and $(G\ell)'$ are not known. (Multiplying all components of $D^2b'$ by $e^s$, which the program does for smaller $s$, changes $G\ell$ and its derivatives only by the common factor $e^{2s}$.) It uses only signs: a state is the tuple of the signs of $\ell,\ell',\ell'',\ell'''$, or of the corresponding three signs for $G\ell$ or $e^{\eta s}\ell$; within a cell a component may change only in the direction that is given by the sign of the next one (at a common zero of several components the changes can be ordered, from $\ell$ to the higher derivatives or back, so that each of them is of this kind); a longest-path computation gives the greatest possible number of passages of $\ell$ from $-$ to $+$, or of intervals with $\ell>0$. For (C1) cells on which $\ip{b'(0)}{b'(s)}>0$ is verified are left out, as they have $\theta<\frac\pi2$; by Lemma \ref{turn} $\ip{b'(0)}{b'(s)}>0$ occurs only for $\theta<\frac\pi2$, as $\theta<\Theta<\frac{3\pi}2$. A box is finished when the greatest possible number, together with the contribution of $(S_1,\infty)$, is at most $1$ for (C1) and at most $2$ for (C2).
+
+\paragraph{Nearly circular boxes.} There is a point near $A=8.17$, $\eta=1$, $\bar r=0.547$ at which $\ell$ is so small on a long interval that its signs cannot be counted. In the runs for (C2) the program therefore also tries, for $0.6\le\eta\le1.4$, to apply Lemma \ref{circ}. It takes for $s_1=s_*$ the left end of a cell after which the computed signs allow on $(s_*,\infty)$ only the order $+,-$, or only $-,+,-$; in the second case the signs $(+,-)$ of the components of $T(s_1)$ are verified as well. The distance $|z_1-b(s)|$ is estimated as in Section \ref{sec:strip}. In the same way it tries Lemma \ref{circb}, with $s_1=s_*$, only if the computed signs allow on $(s_*,\infty)$ no other order than $+,-$ and the signs $(+,-)$ of $T(s_1)$ are verified: $s_a$ is the end of the first cells, on which the program verifies that $\ell$ has one sign, or passes once from $-$ to $+$; the condition on $\theta(s_a)$ is verified by the sign of $\det(b'(0),b'(s_a))$, and the condition on $\theta(s_*)-\theta(s_a)$ by $\ip{b'(s_a)}{b'(s_*)}>0$; both suffice because $\Theta<\frac{3\pi}2$; the condition $\theta(c)\le\frac\pi2$ is verified in the same way, and $\Lambda_a$ is estimated from above, with the end $c'$ of the last cell in which $\ell$ can be negative in place of $c$. If the conditions of one of the lemmas hold on the whole box, the box is finished.
+
+\paragraph{Coordinates.} Let $\sigma=A^{-1/2}$. In the coordinates $(z_1,z_2)=(X_1,\eta\sigma X_2)$ and after division by $A$ the metric has the entries $1,\ B/(A\eta\sigma),\ C/\eta^2$, which are bounded and, as functions of $\eta,\sigma,\varepsilon$, analytic up to $\eta=0$ and $\sigma=0$. The components of $D^2b'$ are then linear combinations, with coefficients that are bounded functions of $\eta,\bar r,\varepsilon,s$, of three numbers in the ratio
+\[P:\eta\sigma\bar rP:\eta^2\sigma\bar r\bar sq,\qquad\mu=\eta^2\sigma\bar r\bar s/P .\]
+So near the faces of the parameter box where $P$, $\eta$, $\sigma$, $\bar r$ or $\bar s$ vanish the following charts are used; $E_0\le E_1$, $R^*\le\frac1{100}$, $M_1\le\frac1{10}$, $P_s$ are constants that are printed with each run.
+\begin{center}\small\begin{tabular}{ll}\toprule
+0& $(A,\eta,\bar r,1/\mu)$, $\mu\ge1$\\
+2& $(A,\eta,\bar r,\mu)$, $\frac1{10}\le\mu\le1$\\
+3& $(A,\eta,\bar r,P)$, $\mu\le\frac1{10}$, $\eta\ge E_0$, $R^*\le\bar r\le1-R^*$; only $\mu\le M_1$ where $P\le P_s$\\
+7& $(A,\eta,\bar r,\mu)$, $M_1\le\mu\le\frac1{10}$, $P\le P_s$, $\eta,\bar r$ as in 3\\
+4& $(A,\mu,\bar r,P)$, $\mu\le\frac1{10}$, $\eta\le E_0$ ($\eta\le E_1$ where $\bar r\le\frac1{100}$ or $\bar s\le\frac1{100}$)\\
+5, 6& $(A,\eta,\mu,P)$, $\mu\le\frac1{10}$, $\eta\ge E_1$, $\bar r\le R^*$, resp.\ $\bar s\le R^*$\\\bottomrule
+\end{tabular}\end{center}
+In charts 2--7 the remaining quantity ($P$, $\mu$, $\eta$, $\bar r$ or $\bar s$) is a function of the coordinates; where this function is not a good Taylor model, the quantity is replaced by an interval $[0,\cdot]$. For $0.2027\le A\le17.01$, which contains $u\ge2.5$, $A\le17$, the runs cover $0\le\eta\le39$ with $S_1$ from Lemma \ref{tail}; Lemma \ref{tail} is applied to the points with $u\ge2.5$. Boxes with $\eta\ge1$ and $AC\ge3.31B^2$, verified on the box, are left to Proposition \ref{prop:II}, and so is $\eta\ge39$ by Lemma \ref{sep}.
+
+\section{\texorpdfstring{Large $u$}{Large u}}\label{sec:large}
+Let $A\ge17$; then $\varepsilon\le1.04\cdot10^{-8}$ and $\sigma\le0.2426$. The window is $[0,10]$. The program is used with the coordinate $\sigma\in[0,0.2427]$ instead of $A$, and $\varepsilon$ is an unknown number between its bounds on the $\sigma$-interval. Let $Z=e^{-vs}/\varepsilon=xg/\varepsilon$. We call $s\ge10$, $Z\ge0.6$ region I and $Z\le0.6$ region II.
+
+\paragraph{Reduction for $s\ge10$.} Put $\hat c_0=(1,\bar r)$, $\hat c_X=(-6\bar s,\ q\bar r\bar s/P)$, $b_0=6vZ-1$, $\alpha=(x-vxg)/\varepsilon$. Then
+\begin{equation}\label{red}-V=b_0\hat c_0-\alpha\hat c_X+\delta V .\end{equation}
+Here $\delta V$ collects the terms by which $f$ and $1-\varepsilon$, $v-\varepsilon$ were replaced by $1$ and $v$, and the term $k\eta xg/a\cdot q\bar r\bar s/P$. In \eqref{dhat} the third term is $v\eta xg/\varepsilon=\eta vZ$ and the last one is $5\eta vZ$, up to factors $1+O(\varepsilon s)$; so $\hat d=1-v^2g+6\eta vZ$ up to the same kind of error.
+\begin{quote}\small With $n=\frac{\eta vg}{1-vg}$, $p=\frac{\eta}{e^{\eta s}/v^2-1}$, $y=\eta+p$, $\phi=\frac{6vZy}{1+6vZy}$ one gets
+\begin{equation}\label{ellZ}\ell=-(2+\eta)-\frac{3\ip{V}{V'}}{|V|^2}+(1-\phi)(v+p),\end{equation}
+where now $V$ is normalised as in \eqref{red}, $\alpha'=(n-1)\alpha$ and $(6vZ)'=-v\,6vZ$. The variables are $\eta$, $s$, $Z$, the ratio $|\alpha\hat c_X|/|\hat c_0|\in[0,\infty]$ and the cosine $C_*$ of the angle between $\hat c_X$ and $\hat c_0$.
+\end{quote}
+The direction of $\hat c_X$ is $(-1,y)$ with $y\ge0$ and $\hat c_0$ has nonnegative coordinates; so the cosine is largest for $y\to\infty$ and then for $\bar r=1$, and $C_*\le\frac{B+C}{\sqrt{C(A+2B+C)}}$. With $t=\frac{v-1}{v+1}$ we have $B<\log(1+t)\le t$ and $C=-\log(1-t^2)\ge t^2$, so $B^2\le C$ and
+\[C_*^2\le\frac{B^2/C+2B+C}{A+2B+C}\le\frac{1+2B+C}{17+2B+C}<0.31^2,\]
+as $B<\log\frac43$, $C\le\log\frac98$ for $v\le2$. For $1.88\le v\le2$ we have $0.2666<\log\frac{2v}{1+v}\le\log\frac43$ and $0.0980<C\le\log\frac98$; on the two halves of this interval this gives $B^2/C<0.79$ and $C_*\le0.29$. The runs use $0.315$.
+
+\emph{Errors.} For $s\le S_1=\log\frac1\varepsilon+9$ we have $1/f-1\le3\cdot10^{-7}$. In $\delta V$ the terms with $1-vg$ are compared with $\alpha\hat c_X$ and those with $vg$ with $6vZ\hat c_0$. The largest term is $5.2\,\eta e^{-vs}/(1-vg)\cdot|\alpha\hat c_X|\le2.7\cdot10^{-5}|\alpha\hat c_X|$. So $|\delta V|\le3\cdot10^{-5}M$ with $M=|\alpha\hat c_X|+(1+6vZ)|\hat c_0|$, and each derivative brings at most a factor $3$, whereas $|V'|\le2M$ and $|V''|\le4M$. Moreover $3|D'/D|$ and $3|(D'/D)'|$ are at most $7\cdot10^{-4}$, and at most $1.3\cdot10^{-3}$ for $9.4\le s\le10$ (used in Section \ref{sec:strip}). Hence $|V|^2$, $(|V|^2)'$, $(|V|^2)''$ change by less than $7\cdot10^{-5}M^2$, $4\cdot10^{-4}M^2$, $2\cdot10^{-3}M^2$, and $M^2\le2\bigl(|\alpha\hat c_X|^2+(1+6vZ)^2|\hat c_0|^2\bigr)\le10\,M_0$ with $M_0=|\alpha\hat c_X|^2+(b_0^2+1)|\hat c_0|^2$. The terms of $\ell$ other than $-\frac32(\log|V|^2)'$, and their derivatives, change by less than $1.4\cdot10^{-3}$. The two programs below treat these quantities separately and allow for errors $0.006M_0$, $0.012M_0$, $0.024M_0$ and $0.006$, respectively.
+
+\begin{proposition}[computer assisted]\label{z12}
+Let $A\ge17$, $s\ge10$. \textup{(\texttt{z1.cpp})} In region I, $\ell>0$ if $0\le\eta\le0.88$. \textup{(\texttt{z2.cpp})} In region II, $\ell=0$ implies $\ell'<0$, for $0\le\eta\le1$ and $s\le S_1$; for $0.88\le\eta\le1$ this holds also for $9.4\le s\le10$.
+\end{proposition}
+For $s\ge S_1$ the second statement is Lemma \ref{tail}. Consequently for $\eta\le0.88$ the function $\ell$ has on $[10,\infty)$ at most one sign change, from $+$ to $-$, and the program of Section \ref{sec:window} with $S_1=10$ settles $\eta\le0.88$.
+
+\section{\texorpdfstring{Large $u$ and $0.88\le\eta\le1$}{Large u and .88<=eta<=1}}\label{sec:strip}
+At $\eta=1$, $\varepsilon=0$ the function $b$ is a quadratic rational function of $x$, so $b$ runs on a conic, and $\ell e^s$ tends to a constant. If $\sigma$ and $\varepsilon$ are treated as independent, there is numerically for each $\sigma>0$ one point $(P,\bar s)$ where the conic is a circle and $\ell\equiv0$. So signs cannot be read off at $s=10$, and an expansion is needed.
+
+Let $D^2b'=qx\,U$. For $\varepsilon=0$, $U=U_0+gU_1+xg\,U_2$ with
+\[U_0=a\bar s(6P,-q\bar r),\quad U_1=av\bar r(6P,\,6P+q\bar s),\quad U_2=(0,\eta q\bar s\bar r).\]
+Let $n_{ij}=\ip{U_i}{U_j}/|U_0|^2$, $\tilde k=\frac{q\bar s}{a+P}$, $\tilde k_r=\frac{q\bar r}{a+P}$, $\omega=x/g=e^{-(1-\eta)s}\in(0,1]$. Expanding \eqref{ell} in powers of $g$,
+\begin{equation}\label{strip}\frac\ell g=\frac{1-\eta}g+\frac{\pi}g+K_0+K_1g+\mathcal R,\quad\begin{aligned}K_0&=3\eta n_{01}-3\omega\tilde k,\\K_1&=3\eta(n_{11}-2n_{01}^2)+3(1+\eta)\omega(n_{02}-\tilde k_r)+3\omega^2\tilde k^2,\end{aligned}\end{equation}
+where $\pi$ collects the terms that come from $\varepsilon>0$ (the terms $2\varepsilon$ and $-3\varepsilon m_1$ of \eqref{ell}, and the factors $f$, are at most $10^{-2}\zeta$ with their derivatives, as $\varepsilon/\zeta=6ve^{-vs}$, and are not mentioned again). The remainder and its first two derivatives (including the change of $\omega$) are controlled by majorants: with $m=\sqrt{n_{11}}+n_{22}^{1/4}$ and $m_D=\tilde k+\sqrt{\tilde k_r}$, the logarithms of $|U|/|U_0|$ and $D/(a+P)$ are majorised by $-\log(1-mg-m^2g^2)$ and $-\log(1-m_Dg-m_D^2g^2)$, whose coefficients are $L_j/j$ with the Lucas numbers $L_j$. A monomial $g^ix^k$ of order $j=i+k$ in $g$ (as $x=\omega g$) has a rate $\eta i+k\le j$. So the terms of order $j$ in $\ell$ are at most $3L_j(m^j+m_D^j)g^j$. The terms of order three are
+\[K_2=9\eta\,n_{01}\bigl(\tfrac43n_{01}^2-n_{11}\bigr)+3(2\eta+1)\omega\,(n_{12}-2n_{01}n_{02})+3(2+\eta)\omega^2\tilde k\tilde k_r-3\omega^3\tilde k^3 ,\]
+that is, $\mathcal R=K_2g^2+\dots$ For $mg\le0.05$, $m_Dg\le0.09$ put
+\[\Sigma=\min\bigl\{92(m^3+m_D^3)g,\ 4|K_2|g+340(m^4+m_D^4)g^2\bigr\}.\]
+Then, up to the terms with a factor $1-\eta$ discussed below, $|\mathcal R|\le\frac14\Sigma g$, $|\mathcal R'|\le\frac12\eta\,\Sigma g$ and $|\mathcal R''|\le\eta^2\,\Sigma g$; if the first expression is used for $\Sigma$, then $|\mathcal R|\le0.155\,\Sigma g$ and $|\mathcal R'|\le0.41\,\eta\,\Sigma g$. For, $\sum_{j\ge3}3L_j(j-1)^2q^{j-3}\le71$ and $\sum_{j\ge4}3L_j(j-1)^2q^{j-4}\le252$ for $q\le0.09$, and $71/0.88^2<92$, $252/0.88^2<340$. (The rate of a term $g^{j-1}\omega^k$ is $\eta(j-1)+k(1-\eta)$, possibly larger than $j-1$; since $(1+\frac{\delta}{j-1})^2e^{-j\delta s}\le1$ for $s\ge5$, the factor $\omega^k$ makes up for this.)
+
+\emph{The term $\pi$.} Let $\zeta=1/(6vZ)$; in region I, $\zeta\le0.148$. From \eqref{W}, up to relative errors $O(\varepsilon s)$, which for $s\ge5$ are at most $5\cdot10^{-3}\zeta$,
+\begin{equation}\label{Uzeta}U=(1-vg)U_0+(1-\zeta)\,6aPvg\,\hat c_0+xgU_2=U_0+(1-\zeta)gU_1-\zeta vg\,U_0+xgU_2 ,\qquad U_1=6aPv\hat c_0-vU_0,\end{equation}
+and $\hat d=6\eta vZ\,(1+\zeta(1-v^2g)/\eta)$. So $\hat d'/\hat d$ contributes $\pi_1=\frac{v\zeta}{\eta+\zeta}$ to $\pi$, up to a relative error which is, like its derivatives, a small multiple of $v^2g\le0.05$. With $\chi=\zeta/(\eta+\zeta)$, $\chi'=v\chi(1-\chi)$,
+\[(\chi/g)'=(\eta+v(1-\chi))\chi/g,\qquad(\chi/g)''=\bigl((\eta+v(1-\chi))^2-v^2\chi(1-\chi)\bigr)\chi/g .\]
+The other part $\pi_2$ of $\pi$ comes from $-\frac32(\log|U|^2)'$. If $mg(s_1)\le0.05$, then the vector $\mathcal W=\zeta g(U_1+vU_0)$ has $|\mathcal W|\le0.0731\,\zeta|U_0|$ and grows like $e^s$, while $|U|\ge0.94|U_0|$ and $|U'|\le0.06|U|$. So $|\pi_2|=3\bigl|\mathrm{Re}\,\frac{\mathcal W'-\mathcal W\,U'/U}{U}\bigr|$ (vectors as complex numbers in an isometric coordinate, $U$ with and without $\mathcal W$) is at most $3\cdot1.06\cdot0.0731\,\zeta/0.94$, and a derivative of $\pi_2/g$ brings a factor $v+0.1$ at most. Hence $|\pi_2|\le0.3\zeta$, $|(\pi_2/g)'|\le0.7\zeta/g$, $|(\pi_2/g)''|\le1.5\zeta/g$, whereas $\pi_1\ge1.6\zeta$, $(\pi_1/g)'\ge4\zeta/g$ and $(\pi_1/g)''\ge8\zeta/g$. So $\pi>0$, $\pi/g$ is increasing and convex, and $(\pi/g)'\ge\eta\pi/g$, since $(\pi_1/g)'\ge(\eta+v(1-\chi))\pi_1/g$ up to five percent.
+
+\emph{The change of $\omega$.} In $H=\ell/g$ the powers of $\omega$ have the derivatives $\omega'=-(1-\eta)\omega$. So $K_0'\ge0$, $K_0''\ge-15(1-\eta)^2$, and the difference between $(K_1g)''$ and $\eta^2K_1g$, or $(K_1g)'$ and $-\eta K_1g$, is at most $(1-\eta)\cdot12(m^2+m_D^2)g$; the corresponding difference for $K_2g^2$ is at most $(1-\eta)\cdot160(m^3+m_D^3)g^2$; in the terms of higher order it is contained in $\Sigma$. As $m\,g\le0.05$, $m_Dg\le0.09$, the sum is at most $0.29(1-\eta)/g$, less than one half of $\eta^2(1-\eta)/g$, the second derivative of $(1-\eta)/g$. For the first derivatives we use the finer estimate by the terms $3(1+\eta)\omega(n_{02}-\tilde k_r)$ and $3\omega^2\tilde k^2$ themselves, with $\tilde k,\tilde k_r\le5$, $n_{02}\le m^2$; with $36(m^3+m_D^3)g^2$ for $K_2g^2$ the difference is at most $0.13\,\eta(1-\eta)/g$.
+
+In the program $K_0,K_1,K_2$ are evaluated for all $\omega$ with $(1-\eta)e^{\eta s}\le150$. Let $s_b\ge s_1$ be the time after which $(1-\eta)/g>150$, or $s_b=s_1$ if this holds from $s_1$ on; the values of $\omega$ for $s>s_b$ are not in the program. There, with $|U_2|\le5.2|U_0|$ (see \eqref{W2} below), the terms of $K_1$ that contain $\omega$ are at most $6(5.2+5)+75<137$ in absolute value, and $137g\le0.11$; $K_0$ increases with $s$, and $K_0(s)-K_0(s_b)=3\tilde k(\omega(s_b)-\omega(s))\le2.1\log\frac{g(s_b)}{g(s)}$, as $\omega=g^{(1-\eta)/\eta}$. We show below that the conclusions drawn from the conditions remain true for $s>s_b$.
+
+Let $s_1\in\{5,\dots,10\}$ with $mg\le0.05$, $m_Dg\le0.09$ at $s_1$. The following conditions are evaluated with interval arithmetic at $g=g(s_1)$ and for all $\omega$ as above; they describe $\ell$ between $s_1$ and region II.
+\begin{description}
+\item[Type 1:] $1-\eta-\max(0,-K_0)g>(2.2|K_1|+\Sigma)g^2$, or $K_0>(2.2|K_1|+\Sigma)g$. Then $\ell>0$.
+\item[Type 2:] $K_0<-(2.2|K_1|+\Sigma)g$, or $K_1<-\Sigma$, or the condition below. Then at a zero of $\ell$ the quotient $\ell/g$ is increasing: $\ell$ can only pass from $-$ to $+$. (In the first case put $Y=(1-\eta+\pi)/g\ge0$. At a zero of $\ell$, $Y=-K_0-K_1g-\mathcal R$ and $H'\ge0.87\,\eta Y-\eta K_1g-|\mathcal R'|\ge\eta\bigl(0.87|K_0|-1.87|K_1|g-0.72\,\Sigma g\bigr)>0$. In the second case $H'>0$ everywhere.)
+\item[Type 3:] $K_1>\Sigma$. Then $H=\ell/g$ is a convex function of $s$, and $\ell$ has at most the signs $+,-,+$ in this order. The same holds if $|U_1|\ge40|U_0|$ and $s_1=10$ (see below).
+\end{description}
+If none of this holds, the box is of \emph{type 0}.
+
+\emph{The times $s>s_b$.} Here $Y\ge150$. Type 1: in the first case put $\lambda=g(s)/g(s_1)$ and let $K_0,K_1$ be taken at $s_b$; then $\ell\ge(1-\eta)-\lambda\max(0,-K_0)g(s_1)-(|K_1|+137(1-\lambda))g^2-\frac14\Sigma g^2$, and by the condition this is at least $(1-\lambda)(1-\eta)-137(1-\lambda)g^2>0$. In the second case $H\ge150-0.11>0$. Type 2: at a zero of $\ell$ we have $H'/\eta\ge0.87\,Y-K_1g-\frac12\Sigma g$. If $K_1<-\Sigma$ at $s_b$, this is positive. If $K_0<-(2.2|K_1|+\Sigma)g$ at $s_b$, then $Y=-K_0-K_1g-\mathcal R\ge1.2K_1g+0.75\Sigma g-d$ with $d=2.1\log\frac Y{150}+0.3$, and $H'/\eta\ge0.036\,Y-0.84\,d>0$. Type 3: $H''\ge\frac12\eta^2\cdot150-0.11>0$.
+
+Region II begins at $s=\frac1v\log\frac1{0.6\varepsilon}\ge9.44$ (possibly before $s_1$). In it, by Proposition \ref{z12}, $\ell$ has only one more change, from $+$ to $-$. This determines the contribution of $(s_1,\infty)$ in the window program.
+
+\emph{The condition for small $q$ and $\bar r$.} Write $K_0=l\bar r-n_*q$, $K_1=a_*\bar r^2+b_*q\bar r+c_*q^2$, where a multiple of $\bar r^2+q^2$ that dominates $92(m^3+m_D^3)g$ is included in $a_*$ and $c_*$. (For $q,\bar r\le0.1$ one has $m^2+m_D^2\le27(q^2+\bar r^2)$: here $P,\bar s\ge0.9$, so $\sqrt{n_{11}}\le2.5\,\bar r$, $n_{22}^{1/2}\le0.08\,q\bar r$, $\tilde k\le q$, $\tilde k_r\le q\bar r$. So if $92\cdot27(\tilde k+m+m_D)g<0.034$, the multiple $0.05(\bar r^2+q^2)$ is admissible.) If $l,n_*>0$ and $J=a_*n_*^2+b_*ln_*+c_*l^2<0$, then $K_1+\Sigma<\Lambda K_0^2$ with an explicit $\Lambda>0$, where now $\Sigma=92(m^3+m_D^3)g$. If $2.5\Lambda|K_0|g<1$, the box is of type 2: then $(K_1+\Sigma)g<0.4|K_0|$. At a zero of $\ell$ with $K_0<0$ we get $H'/\eta\ge0.87|K_0|-1.87K_1g-0.55\,\Sigma g\ge0.87|K_0|-1.87\max(0,K_1+\Sigma)g>0$. At a zero with $K_0\ge0$ we have $K_1g=-Y-K_0-\mathcal R$, so $\Sigma g<1.4K_0+Y+0.155\,\Sigma g$ and $H'/\eta\ge0.87\,Y-K_1g-0.41\,\Sigma g\ge1.87\,Y+K_0-0.565\,\Sigma g\ge1.2\,Y+0.06K_0\ge0$; equality would require $K_0=Y=0$, and then $K_1+\Sigma<0$ and $H'>0$. For $s>s_b$ let $K_0^b=K_0(s_b)\le K_0(s)$ and $L=\log\frac Y{150}$; then $K_0(s)\le K_0^b+2.1L$ and $(K_1+\Sigma)g\le0.4|K_0^b|+0.11$. Consider a zero of $\ell$. If $K_0^b<0$, then $|K_0^b|\le2.1L-K_0=2.1L+Y+K_1g+\mathcal R$, so $K_1g+0.9\,\Sigma g\le0.67\,(Y+2.1L+0.11)+0.11$ or $K_1g<0$, and $H'/\eta\ge0.87\,Y-K_1g-0.41\,\Sigma g>0$. If $K_0^b\ge0$, the estimate for $K_0\ge0$ above holds up to an error $0.2$, and $Y\ge150$.
+
+\emph{The case $|U_1|\ge40|U_0|$.} Let $s\ge s_1=10$, $\tau=g|U_1|/|U_0|$, $T=(1-\zeta)\tau$ and $c=\cos\angle(U_0,U_1)$. By \eqref{Uzeta} and $C_*\le0.29$ we have $c\ge-(1.05\,C_*+0.05)\ge-0.36$. The angle between the axes has the cosine $B/\sqrt{AC}\le0.22$, so $|(6P,-q\bar r)|\ge0.97\,q\bar r\sqrt C$. This gives
+\begin{equation}\label{W2}|U_2|\le\frac{\eta}{0.97\,a}|U_0|\le5.2\,|U_0|,\qquad\text{and}\quad|U_2|\le0.13\,|U_1|\quad\text{if }|U_1|\ge40|U_0| ,\end{equation}
+the second because $|U_2|=\eta q\bar s\bar r\sqrt C$ and $|U_1|\ge40|U_0|\ge40\,a\bar s\cdot0.97\,q\bar r\sqrt C$. (If $U_0=0$, then $T=\infty$ and $\ell>0$ by the following estimate.) By \eqref{Uzeta}, $-\frac32(\log|U|^2)'=3(\eta+\zeta)\tau j(T)$ up to small terms, where $j(T)=\frac{T+c}{1+2cT+T^2}$. So
+\begin{equation}\label{Gmain}\ell=(1-\eta)+\frac{v\zeta}{\eta+\zeta}+3(\eta+\zeta)\,\tau j(T)+e,\qquad T'=-\Bigl(\eta+\frac{v\zeta}{1-\zeta}\Bigr)T,\quad\zeta'=v\zeta .\end{equation}
+In $e$ there are the terms from $D'/D$, at most $15x$, those from $xgU_2$, and terms $O(g\zeta)$. Let $U_*$ be $U$ without $xgU_2$, divided by $|U_0|$. Since $c\ge-0.36$, $|U_*|\ge0.93\max(1,T)$, and $|U_*'|\le1.45|U_*|$. The change of $3\,\mathrm{Re}(U'/U)$ by $xgU_2$ is therefore at most $3\cdot3.45\cdot0.13\,x\tau/(0.92\max(1,T))$, which is less than $1.5x\tau$ and than $2x$. We have $x\le g\le\tau/40$ and $x\le5\cdot10^{-5}$. Let $M=gH''$ (here and below $T$, $M$ are numbers, not the earlier objects) for the first three terms of \eqref{Gmain}; it is an explicit function of $\eta,c,T,\zeta$. The program \texttt{jcheck.py} shows with interval arithmetic for $0.88\le\eta\le1$, $-0.36\le c\le1$:
+\begin{enumerate}[label=(\alph*)]
+\item if $0\le\zeta\le0.08$, $T\le1$ and $j(T)\le0.155$, then $M\ge0.85\,\tau^2+\frac12\zeta$;
+\item if $0.08\le\zeta\le0.15$, $T\le1$, then the sum of the first three terms of \eqref{Gmain} is at least $0.01$;
+\item if $1\le T\le6$, then $Tj(T)\ge0.3$; for $T\ge6$ we have $Tj(T)\ge T(T-0.36)/(1+T)^2>0.6$.
+\end{enumerate}
+For $\zeta\le0.08$, $T\le1$ the second derivative of the contributions of $e$ to $H$ is, after multiplication by $g$, at most $15(1-\eta)^2x+140xg+27x\tau+0.1\zeta$: for the third term write the contribution of $xgU_2$ as $xgU_2F$ with $F=3(vD_*-D_*')$, $D_*=1/U_*$, up to one percent; here $|D_*|\le1.08$, $|D_*'|\le1.4$, $|D_*''|\le5$, $|D_*^{(3)}|\le33$, so $|F|+2|F'|+|F''|\le190$, and $190\cdot0.13<25$. This is less than $M$, as $140xg+27x\tau\le0.77\tau^2$ and $M$ also contains the term $\eta^2(1-\eta)$, not needed in (a). If $\ell\le0$, then by (b), (c) $\zeta<0.08$, $T<1$, and $3\eta\tau j(T)\le15x+1.5x\tau$, so $j(T)\le0.143$. (For $T\ge1$ the third term of \eqref{Gmain} is at least $3\cdot0.88\cdot0.3$ by (c), while $|e|\le17x+O(g\zeta)$.) On $T<1$, $j\le0.155$ we have $j_T>0$, and $T$ decreases with $s$. So after the first zero of $\ell$ we have $j\le0.155$ as long as $\zeta\le0.08$; there $H$ is convex, and later $\ell>0$. Hence $\ell$ has at most the signs $+,-,+$. If $c\ge0.145$, then $\ell>0$ anyway: for $T\le0.6$ we have $j\ge0.145$ and $3(\eta+\zeta)\tau j\ge0.382\,\tau$, which exceeds $15x+1.5x\tau\le0.376\,\tau$, and for $T\ge0.6$ the sum is larger. So let $c\le0.145$. Let $c_+\in[-0.35,0.145]$ be an upper bound of $c$. If moreover the program finds $\tau(s_1)<0.95$ and $\frac{\tau+c_+}{1+2c_+\tau+\tau^2}\le0.15$ at $s_1$, then $j\le0.15$ from $s_1$ on, because this quotient increases with $c_+$ and, for the values in question, with $\tau$. So $H$ is convex from $s_1$ on until $\zeta=0.08$, and afterwards $\ell>0$. In this case, and also for $K_1>\Sigma$: if $\ell(s_1)\ge0$ and $\ell'(s_1)>0$, then $H'(s_1)>0$ and $\ell$ stays positive; if $\ell(s_1)<0$, there is only the passage to positive values.
+
+\emph{Nearly circular boxes.} For a box of type 1 or 2 let $s_1$ be as above and $\Lambda_0=\int_0^{s_1}|\ell|\,ds$. For the other boxes let $K_b$ be a bound for $|K_0|+(2.2|K_1|+\Sigma)g$ at $s_1$, which the program computes if $mg\le0.02$ there; let $s_1$ now be the first of the times $5,\dots,10$ with $K_b<0.6$, and put $\Lambda_0=\int_0^{s_1}|\ell|\,ds+2.3\,K_b\,e^{-\eta s_1}$. The program computes a lower bound $\alpha_0$ of $|z_1-b(s)|/\rho(s_1)$ for $s\ge s_1$, where $z_1$ is the centre of curvature at $s_1$; all these $b(s)$ lie within a small computed distance of the segment from $(ac_0+Pc_1)/(a+P)$ to $c_0$. (Another lower bound that it uses is $1-L/\rho(s_1)$, where $L$ bounds the diameter of this set; here a common factor $q$ of $L$ and $\rho$ is cancelled, which is needed where $b$ becomes a straight segment.) If $\alpha_0>0.3$ and $e^{\Lambda_0}-1\le0.7\min(1,\alpha_0)$, then the box is finished by Lemma \ref{circ}. For types 1 and 2 take $s_*=s_1$: after $s_1$ there are at most the signs $-,+,-$, and the program checks that $T(s_1)$ has the signs $(+,-)$. For the other boxes let $s_*\ge s_1$ be the first time from $s_1$ on when $(1-\eta+\pi)/g\ge K_b$ or region II has begun. Up to $s_*$, $|\ell|\le2K_bg$, and the integral of this is at most $\frac2\eta K_be^{-\eta s_1}$; after $s_*$ $\ell$ is positive until region II, where it has at most one change, from $+$ to $-$.
+
+\section{\texorpdfstring{Two corners for $2\le u\le2.5$}{Two corners for 2<=u<=2.5}}\label{sec:corner}
+The program of Section \ref{sec:comp} does not end near $v=2$ and near $v=1$ when $P/\bar r\to0$ and $P/\bar s\to0$: there two groups of terms become comparable at a time of order $\log(1/P)$, and the ratio of the two groups depends on $(v-2)\log(1/P)$. Here the window program is used, with the following lemma.
+\begin{lemma}\label{corner}
+Let $0.4\le\varepsilon\le0.5$ and $P\le10^{-3}\min(\bar r,\bar s)$. Assume \textup{(i)} $0.9\le\eta\le1.1$ and $s\ge\log\frac1\varepsilon+12$, or \textup{(ii)} $0<\eta\le0.003$ and $s\ge\log\frac1\varepsilon+20$. If $\ell(s)=0$, then $\ell'(s)<0$.
+\end{lemma}
+\begin{proof}
+Write \eqref{ell2} as $\frac13\ell=\delta+X-\varrho-\mu_0-\alpha$ with $\delta=\frac13\hat d'/\hat d$, $\varrho=w-\frac13R_0$, $\mu_0=\frac{1-2\varepsilon}3\ge0$, $\alpha=\varepsilon m_1$. Then $\alpha'\ge-\varepsilon\alpha$, $\alpha\le5\varepsilon Pf$. The steps (1), (2), (3) and (5) in the proof of Lemma \ref{tail} hold here with another $\kappa_0$: $k(1+5f)\le3.6\cdot10^{-3}$ and $x\le4\cdot10^{-6}$, and differentiation does not enlarge the terms of $ky_i$, as their decay rates are at most $1$ (in (i) the terms with $g$ are negligible, and in (ii) $1-\varepsilon+2\eta+\varepsilon\le1.01$). So $\kappa_0=1.02\,k(1+5f)\le4\cdot10^{-3}$; step (4) is not used. Hence $X'\le-X(\tilde\rho-X-3\kappa_1)+n(\eta+n)\tilde\theta$ where $\kappa_1\le5\cdot10^{-3}$. By \eqref{ddh}, $\hat d''/\hat d'\le-\eta+(1-\varepsilon)\frac{k(1+5f)}{1-k(1+5f)}$, so
+\begin{equation}\label{dprime}\delta'\le-\delta(\eta+3\delta)+0.61\,k(1+5f)\,\delta .\end{equation}
+
+(i) Now $n\le10^{-4}$ and $\tilde\rho\ge1-\varepsilon-10^{-4}$. The entries satisfy $A\le0.203$, $0.098\le B\le0.142$, $0.101\le C\le0.135$. We claim that $\varrho$ and $\varrho'$ are at most $0.006X$ in absolute value at a zero of $\ell$. At a zero, $X\le\mu_0+\alpha+|\varrho|\le0.08$ (here $|\varrho|\le4\kappa_1$ suffices, by (2)) and $\tilde\rho\ge0.49$ give $\tilde\theta\le0.2$. As a function of $K$, $\tilde\theta$ increases as long as it is at most $\frac12$, and at $K=1$ it is at least $0.23$; so $K\le1$. So $\ip V{e_2}/|V|^2\ge B/(A+4B+4C)\ge0.08$ and $X\ge0.038\,k\,\bar s\bar r/P$. Since $A/B$ and $B/C$ are at most $2.1$, $\ip V{e_1}\le2.1\ip V{e_2}$, and the main term of $\varrho$, which comes from $k\bar s(1+5(1-\varepsilon)f)$ in $ky_1$, is at most $(1-\varepsilon)(1+5f)k\bar s\cdot2.1\frac{\ip V{e_2}}{|V|^2}$, that is $2.2\frac P{\bar r}X$. The other terms of $R_0$ and $w$ are at most $2k\bar rvg$, $6\varepsilon kf\bar s$ and $6\varepsilon kfv\bar rg$; with $f\le0.0063$, $g\le2\cdot10^{-5}$ they are at most $0.0006X$ together. A derivative multiplies the main term by at most $(1-\varepsilon)+\tilde\rho(1+2\tilde\theta)+0.02\le1.5$ and the others by at most $4$. This proves the claim. Next, $\delta'\le-0.99\,\eta\delta\le-0.89\delta$ by \eqref{dprime}. At a zero $\alpha=X+\delta-\varrho-\mu_0$. So
+\begin{align*}
+\tfrac13\ell'&\le-0.89\,\delta-X(1-\varepsilon-X-0.016)+0.006X+\varepsilon\alpha\\
+&\le-0.39\,\delta+X\bigl(2\varepsilon-1+X+0.026\bigr)-\varepsilon\mu_0
+\le-0.39\,\delta+X(0.028+1.01\alpha-1.98\mu_0)-\varepsilon\mu_0 ,
+\end{align*}
+where $2\varepsilon-1=-3\mu_0$ and $X\le1.01(\mu_0+\alpha)$; $\alpha\le10^{-5}$. If $X\ge2\alpha$, then $\mu_0\ge0.99X-\alpha\ge0.49X$ and $\varepsilon\mu_0\ge0.19X>0.03X$. If $X<2\alpha$, then $0.038\frac{e^{-(1-\varepsilon)s}}\varepsilon\frac{\bar s\bar r}P<10\varepsilon Pe^{-\varepsilon s}$, so $e^{-(1-2\varepsilon)s}<66P^2/(\bar r\bar s)\le6.6\cdot10^{-5}$ and $\mu_0>\frac3s$, whereas $X<2\alpha\le5\cdot10^{-3}e^{-0.4s}$. In both cases $\ell'<0$.
+
+(ii) Here $k=e^{-(1-\varepsilon)s}/\varepsilon\le2e^{-s/2}\le6.5\cdot10^{-5}$, $f\le3\cdot10^{-4}$, $\alpha\le10^{-6}$. The bounds in Lemma \ref{tail} hold with $\kappa_0=1.02\,k$, so $|\varrho|\le1.1k$ and $|\varrho'|\le\frac{13}3\kappa_0+12x\le4.5k$; also $n(\eta+n)\le\frac1{(s-1)^2}\le0.0026$ and $\tilde\rho\ge0.44$. At a zero of $\ell$, $X\le\mu_0+\alpha+\varrho\le0.07$, so $X'\le-X(\tilde\rho-X-3\kappa_1-0.0026/\tilde\rho)\le0$. The last two terms of \eqref{dhat} are at most $2.01\,\eta k$, and $1-\beta g\le\eta s$; so $\delta\ge\frac g{4s}\ge0.01$ for $s\le23$, and in general $k\le0.01\,\delta$. With \eqref{dprime}, $\delta'\le-2.9\,\delta^2$. Hence
+\[\tfrac13\ell'\le-2.9\,\delta^2+4.5k+\varepsilon\alpha\le-\frac{2.9\,e^{-0.006s}}{16s^2}+9e^{-s/2}+10^{-6}e^{-0.4(s-20)} ,\]
+which is negative for $s\ge20.6$ (at $s=20.6$ it is less than $-3.7\cdot10^{-4}+3.1\cdot10^{-4}$, and the first term decreases more slowly).
+\end{proof}
+With this lemma the program of Section \ref{sec:window}, restricted to $P\le10^{-3}\min(\bar r,\bar s)$ and with $S_1=\max(14,\log\frac1\varepsilon+12)$ or $\max(14,\log\frac1\varepsilon+20)$, settles the two corners
+\begin{equation}\label{corners}2\le u\le2.5,\quad P\le10^{-3}\min(\bar r,\bar s),\quad\text{and}\quad1.9\le v\le2.1\ \text{ or }\ 1<v\le1.003 .\end{equation}
+
+\section{\texorpdfstring{The range $2\le u\le2.5$}{The range 2<=u<=2.5}}\label{sec:comp}
+In this section $x$ is again $\lambda_3/\lambda_1$, time is $\lambda_1w$, $r=\bar r$, so $p_2=(1-P)(1-r)$ and $R=(1-P)r$, and $2\le u\le2.5$. The part $\lambda_3\ge2\lambda_2$ with $AC\ge\frac{33}{10}B^2$ is Proposition \ref{prop:II}. It remains to treat
+\begin{equation}\label{range}u<x<2u\qquad\text{and}\qquad x\ge2u,\ AC\le\tfrac{33}{10}B^2 ,\end{equation}
+without the corners \eqref{corners}.
+
+\subsection{Reduction to a triangle}
+Let $s_i=e^{-\lambda_iy}$, $k=\frac{a+s_1}{a+s_3}$, $b=\frac{a+s_2}{a+s_3}$, $D=Pk+p_2b+R$. Then $1<b<k<6$, so $(k,b)$ lies in the triangle with the vertices $(1,1)$, $(6,1)$, $(6,6)$. With $\delta=Y-c_0$,
+\[D\delta=\bigl(P(p_2(k-b)+R(k-1)),\ R(P(k-1)+p_2(b-1))\bigr),\qquad Q_{ij}-Q_{01}=\ip{e_i}{e_j}+\ip\delta{e_1-e_i-e_j},\]
+where $e_i=c_i-c_0$. So $D(Q_{ij}-Q_{kl})$ is an affine function of $(k,b)$, and so is $D\cdot F_w(S)$ for every $S$ and $w$. We call the three values of $-D\,F_w(S)$ at the vertices the \emph{row} of $S$ at the time $w$. In terms of barycentric coordinates $t=(t_0,t_1,t_2)$ of $(k,b)$, $t_m\ge0$, the sign of $r_S'(w)$ is the sign of $\sum_m\mathrm{row}_mt_m$.
+
+The point $(k,b)$ is not arbitrary in the triangle. Up to a positive factor its barycentric coordinates are
+\begin{equation}\label{curve}\gamma(y)=(1-s_1+6s_3,\ s_1-s_2,\ s_2-s_3).\end{equation}
+
+\begin{lemma}\label{tangent}
+Let $y_0>0$ and let $\nu=\pm\gamma(y_0)\times\gamma'(y_0)$, with the sign chosen so that $\nu_0>0$; suppose $\nu_0\neq0$. Then $\nu\cdot\gamma(y)\ge0$ for all $y>0$.
+\end{lemma}
+\begin{proof}
+$\varphi(y)=\nu\cdot\gamma(y)$ is a linear combination of $1,e^{-y},e^{-uy},e^{-xy}$, and $\varphi(\infty)=\nu_0>0$. So it has at most three real zeros, counted with multiplicity. The zero $y_0$ has multiplicity at least two. Also $\varphi(0)=6\nu_0>0$. If $\varphi$ took a negative value on $(0,\infty)$, it would change sign at two different zeros $z_1<z_2$. Their multiplicities are odd. If $y_0$ is not one of them, there are at least $2+1+1$ zeros; if it is one of them, its multiplicity is at least three, and there are at least $3+1$ zeros. Both are impossible.
+\end{proof}
+
+\begin{lemma}\label{arc}
+Let $0<y_a<y_b<\infty$, $y_a\le y\le y_b$ and $t=\gamma(y)$, $\mathbf a=\gamma(y_a)$, $\mathbf b=\gamma(y_b)$, and write $s_i(y)$ for the value of $s_i$ at $y$. Then
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $\mathbf a_2t_1-\mathbf a_1t_2\ge0$ and $\mathbf b_1t_2-\mathbf b_2t_1\ge0$; for all $y>0$ also $(x-u)t_1-(u-1)t_2\ge0$;
+\item $(\mathbf a\times\mathbf b)\cdot t\ge0$;
+\item $s_1(y_a)\,t_0-(1-s_1(y_a))\,t_1\ge0$;
+\item $(1-s_1(y_b)+6s_3(y_a))\,t_1-(s_1(y_b)-s_2(y_a))\,t_0\ge0$.
+\end{enumerate}
+The first inequality of \textup{(i)} and \textup{(iii)} hold for all $y\ge y_a$, the second of \textup{(i)} for all $0<y\le y_b$.
+\end{lemma}
+\begin{proof}
+(i) With $p=x-u$ and $q=u-1$ we have $t_2/t_1=(1-e^{-py})/(e^{qy}-1)$. The logarithmic derivative is $\frac p{e^{py}-1}-\frac q{1-e^{-qy}}<\frac1y-\frac1y=0$, and the limit for $y\to0$ is $p/q$. So $t_2/t_1$ decreases from $p/q$, which is (i).
+(ii) Let $h=\mathbf a\times\mathbf b$ and $\varphi(y)=h\cdot\gamma(y)$. By (i), $h_0=\mathbf a_1\mathbf b_2-\mathbf a_2\mathbf b_1<0$. As in the proof of Lemma \ref{tangent}, $\varphi$ has at most three zeros with multiplicity, and $\varphi(0)=6h_0<0$, $\varphi(\infty)=h_0<0$. So the number of zeros on $(0,\infty)$, counted with multiplicity, is even, and it is two: $y_a$ and $y_b$, both simple. Hence $\varphi>0$ between them.
+(iii) $t_0\ge1-s_1$ and $t_1\le s_1$, so $t_0/t_1\ge(1-s_1)/s_1$, which increases with $y$.
+(iv) On the arc $t_0\le1-s_1(y_b)+6s_3(y_a)$ and $t_1\ge s_1(y_b)-s_2(y_a)$.
+\end{proof}
+
+\paragraph{The count with several splitting times.} Let $0=w_0<w_1<\dots<w_m<w_{m+1}=\infty$ and let tables of signs at these times be given; let $\mathcal S_l\subset\{+,-\}$ be the set of the possible signs of $E'$ at $w_l$, with $\mathcal S_0=\{-\}$. For $l<l'$ let $N_{l,l'}(\varepsilon,\varepsilon')$ be the count for the interval $(w_l,w_{l'})$, formed with the signs $\varepsilon,\varepsilon'$ of $E'$ at its ends. Put $V_0=0$ and
+\begin{equation}\label{chain}V_{l'}(\varepsilon')=\min_{l<l'}\ \max_{\varepsilon\in\mathcal S_l}\bigl(V_l(\varepsilon)+N_{l,l'}(\varepsilon,\varepsilon')\bigr),\qquad l'=1,\dots,m+1 .\end{equation}
+By induction $V_{l'}(\varepsilon')$ bounds the number of sign changes of $E'$ on $(0,w_{l'})$ if $E'(w_{l'})$ has the sign $\varepsilon'$: the interval $(0,w_{l'})$ is cut at $w_l$, and $w_l$ may be chosen freely. Since $E'>0$ for large $w$, the bound is $V_{m+1}(+)$, and Lemma \ref{weak} holds for it as well, with the same proof. Further splitting times do not increase the bound, since the minimum in \eqref{chain} is over more choices; so times that are needed for different tables may be used together. If some signs in the tables are unknown, $N_{l,l'}$ is replaced by a bound that is valid for both values.
+
+\subsection{The computer statement}
+In the ranges of Table \ref{tab}, which cover \eqref{range}, the order of the exponents begins with $00,01,11,02$ and the rest is given in Table \ref{tab}. We number them $0,\dots,9$ in this order and write $(i,j)$ for $\{i,\dots,j\}$. The following signs are known: $s_0(0,9)=-$ by Lemma \ref{start}; $s_w(0,1)=+$ and $s_w(1,2)=-$, as $Q_{01}<Q_{00}$ and $Q_{01}<Q_{11}$; hence $s_\infty(0,j)=+$ and $s_\infty(1,j)=-$. Moreover $s_\infty(2,j)=s_w(2,3)$. The counts use only $(i,j)$ with $i\le2$, that is, at most two steps $(\Bt)$; states with $i=2$ are reduced by $(\T)$ only.
+
+\begin{proposition}[computer assisted]\label{prop:comp}
+Let $(u,x)$ be an interior point of one of the ranges of Table \ref{tab} and $P,r\in(0,1)$, not in a corner \eqref{corners}. Let $t=\gamma(y)$ for some $y>0$. There are finitely many splitting times $w_1<\dots<w_m$ with the following property. Let signs $\varepsilon_w(S)$ be given for $w\in\{0,w_1,\dots,w_m,\infty\}$ that satisfy \eqref{weakineq} and agree with the known signs above. Then the count \eqref{chain} is at most $6$.
+\end{proposition}
+
+\begin{proof}[Proof of Theorem \ref{main} for $2\le u\le2.5$, given Proposition \ref{prop:comp}]
+Suppose that $E$ has four strict local minima for some rates with $2\le u\le2.5$, some $p$ and some $y$. This remains true under small changes of $u,x,p,y$ (Section \ref{sec:gap1}). So we may assume that $2<u<2.5$ and that $(u,x)$ is an interior point of the range of Proposition \ref{prop:II}, which is excluded there, or an interior point of one of the ranges in Table \ref{tab}, which cover the rest. In the interior the ten exponents are distinct. In the corners \eqref{corners} the theorem follows from Section \ref{sec:corner} and Proposition \ref{geo}. Otherwise Lemma \ref{weak} with the times $w_l$ of Proposition \ref{prop:comp} contradicts the proposition.
+\end{proof}
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{llll}\toprule
+name & rates & coordinates & order after $00,01,11,02$\\\midrule
+a & $u\le x\le u+1$ & $u$, $z=x-u$ & $03,12,13,22,23,33$\\
+b & $u+1\le x\le2u-1$ & $u$, $z$; $x=1+u+z(u-2)$ & $12,03,13,22,23,33$\\
+c & $2u-1\le x\le2u$ & $u$, $z=x-2u+1$ & $12,03,22,13,23,33$\\
+2 & $2\le v\le40$, $AC\le\frac{33}{10}B^2$ & $u$, $v=x/u$ & $12,22,03,13,23,33$\\
+\bottomrule\end{tabular}
+\caption{The four ranges of rates, each with $2\le u\le2.5$.}\label{tab}\end{table}
+
+The last range is complete by Lemma \ref{sep}.
+
+\subsection{Formulas without cancellation}
+Let $f(\sigma)=\prod_{t\notin S}|\sigma_t-\sigma|\cdot\sum_{b\in S}W_b(\sigma-\sigma_b)$, where the absolute value is read as the polynomial which agrees with it between the removed exponents below and above. Then $f(\sigma_t)=0$ for $t\notin S$, and by \eqref{sS}, for any constant shift of $Q$,
+\begin{equation}\label{Fmu}F(S)=\sum_{i\le j}\omega_{ij}\,f(\lambda_i+\lambda_j)\,Q_{ij}.\end{equation}
+At a vertex of the triangle $Y$ is an average of some of the $c_i$: $Y=c_0$ at $(1,1)$, $(a+P)Y=ac_0+Pc_1$ at $(6,1)$, $(a+P+p_2)Y=ac_0+Pc_1+p_2c_2$ at $(6,6)$. So $v_0=0$, $av_0+Pv_1=0$, $av_0+Pv_1+p_2v_2=0$, respectively. Eliminating $v_0$ from \eqref{Fmu} gives, with $f_{ij}=f(\lambda_i+\lambda_j)$ and at the three vertices in this order,
+\begin{align*}
+F(S)&=\sum_{1\le i\le j}\omega_{ij}f_{ij}Q_{ij},\\
+F(S)&=P^2(f_{00}-2f_{01}+f_{11})Q_{11}+\sum_{j=2,3}2Pp_j(f_{1j}-f_{0j})Q_{1j}+\sum_{2\le i\le j}\omega_{ij}f_{ij}Q_{ij},\\
+F(S)&=\sum_{i=1,2}p_i^2(f_{00}-2f_{0i}+f_{ii})Q_{ii}+2Pp_2(f_{00}-f_{01}-f_{02}+f_{12})Q_{12}\\&\quad+\sum_{i=1,2}2p_iR(f_{i3}-f_{03})Q_{i3}+R^2f_{33}Q_{33}.
+\end{align*}
+The differences of $f$ with step $\lambda_1=1$ are formed by the product rule. At the vertices the vectors $Dv_i$ are, with $V_i=Dv_i$ and $Q=1-P$,
+\begin{center}\small\begin{tabular}{lccc}\toprule
+&$V_1$&$V_2$&$V_3$\\\midrule
+$(1,1)$, $D=1$&$(Q,R)$&$(-P,R)$&$(-P,-(P+p_2))$\\
+$(6,1)$, $D=1+5P$&$(Q,R)$&$(-6P,R)$&$(-6P,-(6P+p_2))$\\
+$(6,6)$, $D=6-5R$&$(6p_2+R,R)$&$(-6P,R)$&$(-6P,-6(P+p_2))$\\\bottomrule
+\end{tabular}\end{center}
+The program uses the polynomials in $P,p_2,R$ that one gets by multiplying out \eqref{sS}, and in small boxes also these formulas.
+
+The rows at a splitting time $w$ are obtained from the same formulas with $\omega_{ij}$ replaced by $\omega_{ij}e^{-(\lambda_i+\lambda_j)w}$.
+
+\subsection{The program}\label{sec:prog}
+The square $(P,r)\in[0,1]^2$ is covered by six charts with coordinates $(x_3,x_4)$, $x_3\le\frac12$: with $s=1-r$ and $Q=1-P$,
+\[\begin{gathered}(0)\ r=x_3,\,P=x_3x_4;\quad(1)\ P=x_3,\,r=x_3x_4;\quad(2)\ s=x_3,\,P=x_3x_4;\\(3)\ P=x_3,\,s=x_3x_4;\quad(4)\ Q=x_3,\,r=x_4;\quad(5)\ Q=x_3,\,s=x_4,\end{gathered}\]
+with $x_4\le1$ in (0)--(3) and $x_4\le\frac12$ in (4), (5). Together with Table \ref{tab} this gives $24$ four-dimensional boxes. In charts 0 and 2, $x_4=P/\min(r,1-r)$, so the corners are the parts $x_4\le10^{-3}$, $z\le0.006$ of range a and $x_4\le10^{-3}$, $v\le2.05$ of range 2; they are left out. The program \texttt{cert.cpp} bisects the boxes. (It also contains coordinates for larger $u$, which are not used here.)
+
+\paragraph{Enclosures.} Every function on a box is represented by a Taylor polynomial of degree three in the normalised box coordinates plus a bound for the remainder. All remainders are computed with outward rounding (double precision, rounding mode upward; library values are widened by a relative $10^{-15}$ or more).
+
+\paragraph{Positive factors.} Rows may be multiplied by positive functions and columns (barycentric coordinates) may be rescaled by positive functions without changing the statement. The program divides the weights $W_k$ of a row by those of one reference term; it divides each row by the largest monomial in the box coordinates that divides all its terms, and by the absolute value of one entry if that entry is bounded away from $0$ on the box; and it tries several monomial factors for the columns. So rows stay meaningful on boxes that touch the boundary of the coordinate box, where some of the original quantities vanish.
+
+\paragraph{The tree on one box.} The program works with \emph{nodes}. A node has a list of linear constraints on $t$, each valid for all points of the box, and a table in which some signs are fixed. The constraints are of the following kinds: tangents (Lemma \ref{tangent}) at parameters $y_0$ for which the sign of $\nu_0$ is verified on the box; if the curve is divided into arcs, the inequalities of Lemma \ref{arc} for the arc; and inequalities $\pm\mathrm{row}(S)\cdot t\ge0$ of the case at hand. The arcs of one box have common ends and cover $0<y<\infty$; an arc which is not settled may be divided again, and all arcs must be settled.
+
+Every sign that is used is verified. \emph{The row $S$ has the sign $\varepsilon$} means that the constraints of the node together with $-\varepsilon\,\mathrm{row}(S)\cdot t\ge0$ have no solution $t\neq0$ with $t_m\ge0$ at any point of the box. This is shown by nonnegative multipliers for at most three of these inequalities whose combination has three negative coefficients. The multipliers are constants or polynomials of degree at most three in the box coordinates. They are found in floating point, and then it is verified with the Taylor models that they are nonnegative and that the three coefficients are negative on the box.
+
+If the bound \eqref{chain} is at most $6$ for both values of $s(2,3)$, where verified signs and the signs of the case are fixed and all others are free, the node is finished. Otherwise the program either adds the rows for a further splitting time $w=c/u$ (at most eight), where $c$ is one number for the whole box, or it takes a row whose sign is unknown and makes two nodes, one with the constraint $\mathrm{row}(S)\cdot t\ge0$ and the sign $+$, and one with $-\mathrm{row}(S)\cdot t\ge0$ and the sign $-$. A node whose constraints are contradictory is finished; for this test alone the box may be halved up to five times in some coordinates, with a contradiction for each part. If all nodes are finished, the box is certified, since weak inequalities suffice throughout. If not, the box is bisected in one coordinate. When a box touches two of the faces where the small coordinates vanish, it may instead be replaced by two boxes in blown-up coordinates, $(x_i,x_jx_i)$ and $(x_ix_j,x_j)$.
+
+The splitting times, the parameters of the tangents, the arcs, the rows for the case distinction, the multipliers and the directions of the bisection are choices made in floating point. Errors in them can only prevent a box from being certified.
+
+\subsection{Checks and runs}\label{sec:runs}
+The following tests were made with the program before a last change, which only enlarged the error bounds of products that underflow.
+\begin{itemize}
+\item \emph{Rows} (\texttt{chk3.py}). For random boxes in all pieces of the program, also those for larger $u$, partly touching the boundary, the program printed its Taylor models, evaluated at a random point of the box, for all rows, with and without splitting times and in all coordinates of the triangle, and all tangents: $137\,545$ rows. An independent program computed them in $60$-digit arithmetic from the definitions of $Q_{ij}$, \eqref{sS} and \eqref{curve}, without using any formula of this section. All agreed within the printed error bounds, up to one positive factor per row.
+\item \emph{Rows near the boundary} (\texttt{tnz.cpp}). About $1.09$ million entries of rows at random points, with coordinates down to $10^{-26}$, were compared with a $350$-digit evaluation of the definitions. Those for which a difference exceeded $10^{-12}$ of the largest entry of the row, $62$ in number, were looked at: a sample of each kind was explained by the error bound of another entry of the same row or by rounding at the level $10^{-11}$.
+\item \emph{Arcs} (\texttt{arct.cpp}). In twelve pieces the inequalities of Lemma \ref{arc}, as Taylor models, were evaluated at points of the box and of the arc in quadruple precision: $4.6$ million values, no violation. (Most of them were equal to $0$ within the error at an end of the arc, as they should be.)
+\item \emph{Counts} (\texttt{lem.cpp}, \texttt{cn.cpp}). For about $114\,000$ random sums of ten exponentials with random values $q_k$ and random intervals the true number of sign changes was compared with the count computed by the subroutine of the program. No violation was found. The fast version of the count agreed with a direct one in $3$ million cases.
+\item \emph{Arithmetic} (\texttt{tm.cpp}). About $28$ million random Taylor-model operations were compared with quadruple precision, without a violation. (An early version of this test had found two errors of size $10^{-19}$ and $10^{-323}$ in the error bounds, which were corrected. Later a case was found in which products that underflow were not covered; a constant $10^{-318}$ was added to the error bounds, and all runs were repeated.)
+\item \emph{Memory.} Runs of eight pieces with address, bounds and undefined-behaviour checks gave no message.
+\end{itemize}
+
+\section{Verification}\label{sec:ver}
+\subsection{Computations that belong to the proof}\label{sec:runsnew}
+\begin{center}\small\begin{tabular}{lll}\toprule
+program & used in & arithmetic\\\midrule
+\texttt{cert\_region2.py} & Lemma \ref{cert} & exact integers\\
+\texttt{identities.py}, \texttt{gap1\_check.py} & formulas of Sections \ref{sec:avg}, \ref{sec:II}; Lemma \ref{d56} & symbolic\\
+\texttt{range2.py} & Lemma \ref{sep} & intervals\\
+\texttt{tail\_interval.py} & constants in Lemma \ref{tail} & intervals\\
+\texttt{vx.cpp} & Sections \ref{sec:window}, \ref{sec:large}, \ref{sec:strip}, \ref{sec:corner} & intervals and Taylor models\\
+\texttt{z1.cpp}, \texttt{z2.cpp} & Proposition \ref{z12} & intervals and Taylor models\\
+\texttt{jcheck.py} & Section \ref{sec:strip}, (a)--(c) & intervals, widened by $10^{-12}$\\
+\texttt{cert.cpp} & Proposition \ref{prop:comp}, for $2\le u\le2.5$ & intervals and Taylor models\\\bottomrule
+\end{tabular}\end{center}
+The runs of \texttt{vx.cpp} and \texttt{cert.cpp} are divided into boxes. Each finished box leaves one line in a log, with its bounds and, for \texttt{vx.cpp}, the constants, the number of sub-boxes and the word DONE, which is printed only when no sub-box is left; for \texttt{cert.cpp} the line begins with OK, and it is written only if the program has printed CERTIFIED. Lines with the word HALF belong to runs that were stopped; the box was then divided, and these lines are not used. A separate program, \texttt{cover.py}, reads the bounds from the logs and checks that the boxes cover the stated ranges in all charts, for both assertions (C1) and (C2), that the constants which separate the charts agree and satisfy the stated inequalities, and that the runs for the corners and for Section \ref{sec:strip} are not used elsewhere. There is no formal (Lean) proof.
+
+\begin{center}\small\begin{tabular}{llrr}\toprule log & range & pieces & sub-boxes\\\midrule
+\texttt{main} & Section \ref{sec:window}, $2.5\le u$, $A\le17$ & $620$ & $18\,833\,818$\\
+\texttt{win} & Section \ref{sec:large}, $\eta\le0.88$ & $150$ & $265\,442$\\
+\texttt{strip} & Section \ref{sec:strip} & $1157$ & $2\,650\,705$\\
+\texttt{corner} & Section \ref{sec:corner} & $30$ & $11\,422$\\
+\texttt{z} & Proposition \ref{z12} & $12$ & $233\,572$\\
+\texttt{u25} & Proposition \ref{prop:comp} & $73$ & $40\,722$\\
+\bottomrule\end{tabular}\end{center}
+
+During the runs the program was changed several times, mostly in the rules for the subdivision. The logs come from the last versions, which differ only in whether, and with which signs of $\ell$ on $[0,s_a]$, Lemma \ref{circb} is tried, and in the presence of an option that was not used. A sub-box is accepted in each of them only for the reasons given in this paper. The present version also treats a product as unknown if a factor is infinite or if the product of the absolute sums of the coefficients exceeds $10^{290}$. With it the runs \texttt{z} and \texttt{u25} were repeated completely, and $1507$ of the $1957$ pieces of \texttt{vx.cpp}, the short ones: the numbers of sub-boxes were the same. In the pieces of \texttt{vx.cpp} the new rule was never used, and the largest such product was below $10^{28}$. After that one more rule was added, by which an undefined (NaN) remainder counts as unknown in every operation; \texttt{z} and \texttt{u25} were again repeated completely, and $219$ randomly chosen short pieces of \texttt{vx.cpp}, with the same numbers of sub-boxes.
+
+\subsection{Tests of the programs}
+Tests of \texttt{vx.cpp}: the Taylor models of $\ell,\dots,\ell'''$, of $G\ell$ and of $\ip{b'(0)}{b'}$ were compared with a $220$-digit evaluation of $b$, its derivatives and the metric from the definitions, at random points of random boxes in all charts ($2587$ points for the final version); the longest-path routine was compared with random sign patterns in $200\,000$ cases; the types of Section \ref{sec:strip} were compared with the true sign pattern of $\ell$ on a grid at $330$ random parameters and again at $360$ for the final version; the centre of curvature and the distances for Lemma \ref{circ} were recomputed from the definitions at $160$ random parameters for Section \ref{sec:strip} and at $300$ for Section \ref{sec:window}; for $135$ random boxes finished by Lemma \ref{circb} the signs, the integral, the angles and the distance used by the program were compared with values from the definitions at a random point; Lemma \ref{corner} was tested at $330$ random parameters. No disagreement remained. In a separate session a second set of test programs was written, which compared $22\,723$ values of the Taylor models, $2100$ decisions on the types and $300$ evaluations for Lemma \ref{circ} with independent code; there was no violation. The tests of \texttt{cert.cpp} are listed in Section \ref{sec:runs}.
+
+\subsection{Numerical experiments}
+The following is not part of the proof. For three modes with arbitrary rates, a random search with local optimisation looked for a fourth minimum: $362$ independent searches with $8.3$ million evaluations of the error curve. All but one reached three minima, and none reached four. In a sample of about $30\,000$ parameter sets with $\lambda_2/\lambda_1$ up to $10^5$ the curvature of $b$ never had more than four extrema.
+
+\subsection{Code}
+The programs and their output are available at\\ \url{https://github.com/ssong26/Fitted_Waiting_Times}.
+
+\section*{Human and AI contributions}
+The author chose the problem from a list of open problems compiled by an AI system, chose to restrict the work to three modes, and decided to continue after a first partial result. The mathematics, the programs, the literature search and the text were produced by Claude Opus 5.6 (Anthropic), used through Claude Code. The working drafts with the statements and proofs of this paper were reviewed by the same model in separate sessions. The text and the programs were then reviewed in four parts by new sessions of the same model, which were not told the origin of the text, and the changed hand estimates were reviewed once more. These reviews found gaps and errors in constants, which have been corrected, but no error that affects the theorem; Lemma \ref{circb} and the use of Lemma \ref{circ} in Section \ref{sec:window} were added later and reviewed in the same way; that review found no error in them, but an error in an option of the program that no run had used, and the option was removed. At the author's request an anonymous version was then refereed in three parts by Gemini Neon (Google, web version). It found a misprint, some small gaps in the written proof, missing checks in \texttt{cover.py} and missing protection against overflow in the interval arithmetic, but no error that affects the theorem; these points have been corrected. The programs and the logs were then reviewed once more, in an anonymous version, by Gemini in the desktop program Antigravity (it named itself Gemini Helium, Medium), which compiled the programs, repeated $65$ short pieces of the logs and ran the tests. It found no error that affects the theorem; \texttt{cover.py} and the handling of undefined numbers were made stricter afterwards. The changes made after the reviews have not been reviewed again. The author has not checked the proofs, the programs or the text of this version. The paper has not been peer reviewed. The author takes responsibility for the content.
+
+\begin{thebibliography}{99}
+\bibitem{Kuang} F.-Y. Kuang, At most two fitted waiting times in a band of rate ratio 5/4, Physics Commons, issue 12228 (2026). \href{https://github.com/OpenRSI-Foundation/physics-commons/issues/12228}{github.com/OpenRSI-Foundation/physics-commons/issues/12228}.
+\bibitem{Ma} Y. Ma, Two minima for Maxwell relaxation rates within a factor of 3/2, Physics Commons, issue 12507 (2026). \href{https://github.com/OpenRSI-Foundation/physics-commons/issues/12507}{github.com/OpenRSI-Foundation/physics-commons/issues/12507}.
+\bibitem{Mandal} M. Mandal, P. Acharya, M. Chakraborty, R. Mandal, S. Majumdar, Kovacs memory without a peak in colloidal glass, preprint, \href{https://arxiv.org/abs/2612.05461}{arXiv:2612.05461} (2026).
+\bibitem{PC} Physics Commons, problem PC-90995, Can a peakless stress trace give more fitted waiting times than relaxation modes?, OpenRSI Foundation (2026). \href{https://openrsi.foundation/openrsi-physics/commons/p/PC-090995/}{openrsi.foundation/openrsi-physics/commons/p/PC-090995}.
+\bibitem{Soga} Y. Soga, Counting fitted waiting times in a Maxwell spectrum, Physics Commons, issue 9743 (2026). \href{https://github.com/OpenRSI-Foundation/physics-commons/issues/9743}{github.com/OpenRSI-Foundation/physics-commons/issues/9743}.
+\bibitem{ZC} X. Zhang, Z. Cui, False waiting times in a peakless memory experiment, supporting note to Physics Commons, issue 8955 (2026). \href{https://github.com/DelicateNorman/peakless-fit/blob/ffe00fdcf80f7bbbaabb76045141819f18651ca3/proof.md}{github.com/DelicateNorman/peakless-fit}.
+\end{thebibliography}
+\end{document}

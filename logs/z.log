@@ -1,0 +1,12 @@
+DONE z1 err 0.00600001 s0 10 C 0.315001 mode 0 eta [0 0.880001] Z [0 0.277801] boxes 101 bad 0
+DONE z1 err 0.00600001 s0 10 C 0.315001 mode 1 eta [0 0.880001] Z [0 0.277801] boxes 77 bad 0
+DONE z1 err 0.00600001 s0 10 C 0.315001 mode 2 eta [0 0.880001] Z [0 0.277801] boxes 769 bad 0
+DONE z1 err 0.00600001 s0 10 C 0.315001 mode 3 eta [0 0.880001] Z [0 0.277801] boxes 377 bad 0
+DONE z2 err 0.00600001 s0 10 C 0.315001 mode 0 eta [0 0.880001] Z [0 0.600001] boxes 209763 bad 0
+DONE z2 err 0.00600001 s0 10 C 0.315001 mode 1 eta [0 0.880001] Z [0 0.600001] boxes 6109 bad 0
+DONE z2 err 0.00600001 s0 10 C 0.315001 mode 2 eta [0 0.880001] Z [0 0.600001] boxes 12123 bad 0
+DONE z2 err 0.00600001 s0 10 C 0.315001 mode 3 eta [0 0.880001] Z [0 0.600001] boxes 353 bad 0
+DONE z2 err 0.00600001 s0 9.40001 C 0.315001 mode 0 eta [0.880001 1] Z [0 0.600001] boxes 1817 bad 0
+DONE z2 err 0.00600001 s0 9.40001 C 0.315001 mode 1 eta [0.880001 1] Z [0 0.600001] boxes 1783 bad 0
+DONE z2 err 0.00600001 s0 9.40001 C 0.315001 mode 2 eta [0.880001 1] Z [0 0.600001] boxes 153 bad 0
+DONE z2 err 0.00600001 s0 9.40001 C 0.315001 mode 3 eta [0.880001 1] Z [0 0.600001] boxes 147 bad 0
